@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RISHABH KUMAR — Developer / Designer / Tech Enthusiast</title>
+  <meta name="description" content="Minimal editorial developer portfolio of Rishabh Kumar — B.Tech Computer Science & Engineering student, Frontend Developer, Designer, and Tech Enthusiast.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#000000">
+  <!-- Replace placeholder canonical and preview image URLs with your live deployment URL once published -->
+  <link rel="canonical" href="https://example.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="RISHABH KUMAR — Developer / Designer / Tech Enthusiast">
+  <meta property="og:description" content="Minimal editorial developer portfolio of Rishabh Kumar — B.Tech Computer Science & Engineering student, Frontend Developer, Designer, and Tech Enthusiast.">
+  <meta property="og:url" content="https://example.com/">
+  <meta property="og:image" content="https://example.com/assets/images/myntra-fashion-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="RISHABH KUMAR — Developer / Designer / Tech Enthusiast">
+  <meta name="twitter:description" content="Minimal editorial developer portfolio of Rishabh Kumar — B.Tech Computer Science & Engineering student, Frontend Developer, Designer, and Tech Enthusiast.">
+  <meta name="twitter:image" content="https://example.com/assets/images/myntra-fashion-preview.jpg">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Doto:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <noscript>
+    <style>
+      [data-reveal] { opacity: 1 !important; transform: none !important; }
+    </style>
+  </noscript>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Subtle Technical Grid Backdrop -->
+  <div class="editorial-grid-bg" aria-hidden="true"></div>
+  <canvas class="cursor-trail" id="cursor-trail" aria-hidden="true"></canvas>
+
+  <!-- Navigation Header -->
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="#home" class="brand" aria-label="Rishabh Kumar Home">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-text">RISHABH<span class="brand-sep">//</span>DEV</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="#home" class="nav-link is-active" data-section="home">00.Home</a></li>
+          <li><a href="#about" class="nav-link" data-section="about">01.About</a></li>
+          <li><a href="#projects" class="nav-link" data-section="projects">02.Projects</a></li>
+          <li><a href="#skills" class="nav-link" data-section="skills">03.Skills</a></li>
+          <li><a href="#github" class="nav-link" data-section="github">04.GitHub</a></li>
+          <li><a href="#education" class="nav-link" data-section="education">05.Education</a></li>
+          <li><a href="#contact" class="nav-link" data-section="contact">06.Contact</a></li>
+          <li><a href="#send-email" class="nav-link" data-section="send-email">07.Send</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <a href="#contact" class="btn btn-sm btn-outline header-cta">Contact</a>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menu-toggle"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+        >
+          <span class="menu-toggle__line"></span>
+          <span class="menu-toggle__line"></span>
+          <span class="menu-toggle__line"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="mobile-backdrop" id="mobile-backdrop" hidden></div>
+  <aside class="mobile-drawer" id="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
+    <div class="mobile-drawer__header">
+      <span class="brand-text">RISHABH<span class="brand-sep">//</span>DEV</span>
+      <button type="button" class="drawer-close" id="drawer-close" aria-label="Close navigation menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <nav aria-label="Mobile menu links">
+      <ul class="mobile-nav-list">
+        <li><a href="#home" class="mobile-nav-link" data-section="home">00 // Home</a></li>
+        <li><a href="#about" class="mobile-nav-link" data-section="about">01 // About Me</a></li>
+        <li><a href="#projects" class="mobile-nav-link" data-section="projects">02 // Projects</a></li>
+        <li><a href="#skills" class="mobile-nav-link" data-section="skills">03 // Skills</a></li>
+        <li><a href="#github" class="mobile-nav-link" data-section="github">04 // GitHub</a></li>
+        <li><a href="#education" class="mobile-nav-link" data-section="education">05 // Education</a></li>
+        <li><a href="#contact" class="mobile-nav-link" data-section="contact">06 // Contact</a></li>
+        <li><a href="#send-email" class="mobile-nav-link" data-section="send-email">07 // Send Email</a></li>
+      </ul>
+    </nav>
+    <div class="mobile-drawer__footer">
+      <a href="https://github.com/codex-rishabh" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-full">
+        GitHub / codex-rishabh
+      </a>
+    </div>
+  </aside>
+
+  <main id="main-content">
+    <!-- Hero Section -->
+    <section class="hero section" id="home" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-content" data-reveal>
+          <div class="hero-meta-bar">
+            <span class="led-indicator" aria-hidden="true"></span>
+            <span class="mono-label">PORTFOLIO // EDITION 01</span>
+            <span class="hero-meta-divider" aria-hidden="true">/</span>
+            <span class="mono-label mono-label--muted">B.TECH CSE</span>
+          </div>
+
+          <h1 id="hero-title" class="hero-title">
+            <span class="hero-title__dotted">RISHABH<br>KUMAR</span>
+          </h1>
+
+          <p class="hero-roles">
+            Developer / Designer / Tech Enthusiast
+          </p>
+
+          <div class="hero-typing-row" aria-live="polite">
+            <span class="typing-prefix">&gt;</span>
+            <span class="typing-text" id="typing-text">Frontend Developer</span>
+            <span class="typing-cursor" aria-hidden="true">_</span>
+          </div>
+
+          <p class="hero-intro">
+            Building modern digital experiences with creativity and code — focused on clean interfaces,
+            responsive web architecture, and purposeful engineering.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#projects" class="btn btn-primary">
+              <span>Explore My Work</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </a>
+
+            <button type="button" class="btn btn-outline" id="open-resume-btn">
+              <span>Download Resume</span>
+            </button>
+
+            <a href="https://github.com/codex-rishabh" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">
+              <span>GitHub</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Hero Right Column: Editorial Portrait & Academic Panel -->
+        <aside class="hero-aside" data-reveal data-reveal-delay="100" aria-label="Profile and academic summary">
+          <div class="portrait-module">
+            <div class="portrait-meta-line" aria-hidden="true">
+              <span class="mono-label">FIG.01 // PORTRAIT</span>
+              <span class="hairline-rule"></span>
+              <span class="led-indicator led-indicator--sm"></span>
+            </div>
+
+            <div class="portrait-frame">
+              <figure class="portrait-media">
+                <img
+                  id="hero-portrait-img"
+                  src="https://avatars.githubusercontent.com/u/309094951?v=4"
+                  alt="Rishabh Kumar — GitHub profile portrait"
+                  width="460"
+                  height="460"
+                  loading="eager"
+                  decoding="async"
+                >
+              </figure>
+              <div class="portrait-footer">
+                <span class="mono-label mono-label--muted">@CODEX-RISHABH</span>
+                <span class="mono-label mono-label--pink">RK_01</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="aside-divider" aria-hidden="true">
+            <span class="aside-divider__line"></span>
+            <span class="mono-label mono-label--muted">SPEC // 02</span>
+          </div>
+
+          <div class="academic-panel">
+            <div class="academic-panel__head">
+              <span class="mono-label">ACADEMIC // RECORD</span>
+              <span class="led-indicator led-indicator--sm" aria-hidden="true"></span>
+            </div>
+            <dl class="academic-list">
+              <div class="academic-row">
+                <dt>DEGREE</dt>
+                <dd>B.Tech Computer Science &amp; Engineering</dd>
+              </div>
+              <div class="academic-row">
+                <dt>DISCIPLINE</dt>
+                <dd>Frontend &amp; Software Foundations</dd>
+              </div>
+              <div class="academic-row">
+                <dt>GITHUB</dt>
+                <dd><a href="https://github.com/codex-rishabh" target="_blank" rel="noopener noreferrer">codex-rishabh &nearr;</a></dd>
+              </div>
+            </dl>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- About Me Section -->
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-kicker">01 // INTRODUCTION</span>
+          <h2 id="about-title" class="section-title">About Me</h2>
+        </div>
+
+        <div class="editorial-split">
+          <article class="editorial-narrative" data-reveal>
+            <h3>Precision-driven web craft grounded in computer science.</h3>
+            <p>
+              I am <strong>Rishabh Kumar</strong>, a <strong>B.Tech Computer Science &amp; Engineering</strong> student
+              exploring the intersection of minimal interface design and structured software development.
+            </p>
+            <p>
+              My core interests span <strong>Web Development</strong>, <strong>Programming</strong>,
+              <strong>Technology</strong>, and <strong>Building Projects</strong>—crafting responsive, accessible
+              interfaces with HTML5, CSS3, and Vanilla JavaScript alongside problem-solving in C and C++.
+            </p>
+            <div class="editorial-tags">
+              <span class="mono-tag">Web Development</span>
+              <span class="mono-tag">Programming</span>
+              <span class="mono-tag">Technology</span>
+              <span class="mono-tag">Building Projects</span>
+            </div>
+          </article>
+
+          <dl class="spec-table" data-reveal data-reveal-delay="80">
+            <div class="spec-row">
+              <dt>NAME</dt>
+              <dd>Rishabh Kumar</dd>
+            </div>
+            <div class="spec-row">
+              <dt>EDUCATION</dt>
+              <dd>B.Tech Computer Science &amp; Engineering</dd>
+            </div>
+            <div class="spec-row">
+              <dt>FOCUS</dt>
+              <dd>Frontend Development &amp; Minimal UI</dd>
+            </div>
+            <div class="spec-row">
+              <dt>INTERESTS</dt>
+              <dd>Web Development, Programming, Technology, Projects</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects Section -->
+    <section class="section" id="projects" aria-labelledby="projects-title">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-kicker">02 // SELECTED WORK</span>
+          <h2 id="projects-title" class="section-title">Projects</h2>
+          <p class="section-subtitle">
+            Minimal product builds focused on usability, layout clarity, and responsive structure.
+          </p>
+        </div>
+
+        <div class="projects-editorial">
+          <!-- Project 1: Myntra Fashion -->
+          <article class="project-row" data-reveal>
+            <div class="project-preview">
+              <picture>
+                <source srcset="assets/images/myntra-fashion-preview.webp" type="image/webp">
+                <img
+                  src="assets/images/myntra-fashion-preview.jpg"
+                  alt="Minimal preview of Myntra Fashion E-Commerce Web Application"
+                  loading="lazy"
+                  width="960"
+                  height="536"
+                >
+              </picture>
+              <span class="project-index">PRJ // 01</span>
+            </div>
+            <div class="project-info">
+              <h3 class="project-title">Myntra Fashion — E-Commerce Web Application</h3>
+              <p class="project-desc">
+                A responsive fashion e-commerce storefront featuring structured category browsing, product grids,
+                and interactive shopping bag controls designed for seamless mobile and desktop shopping.
+              </p>
+              <ul class="project-tags" aria-label="Technologies used">
+                <li>HTML5</li>
+                <li>CSS3</li>
+                <li>JavaScript</li>
+                <li>Responsive Web Design</li>
+              </ul>
+              <div class="project-actions">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm project-placeholder-btn"
+                  data-project="Myntra Fashion — E-Commerce Web Application"
+                  data-link-type="Live Demo"
+                  aria-label="Live Demo for Myntra Fashion — Placeholder URL pending"
+                >
+                  <span>Live Demo</span>
+                  <span class="status-tag status-tag--warn">Placeholder</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm project-placeholder-btn"
+                  data-project="Myntra Fashion — E-Commerce Web Application"
+                  data-link-type="GitHub Repository"
+                  aria-label="GitHub Repository for Myntra Fashion — Placeholder URL pending"
+                >
+                  <span>GitHub Repository</span>
+                  <span class="status-tag status-tag--warn">Placeholder</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Project 2: College AI Assistant -->
+          <article class="project-row" data-reveal data-reveal-delay="80">
+            <div class="project-preview">
+              <picture>
+                <source srcset="assets/images/college-ai-preview.webp" type="image/webp">
+                <img
+                  src="assets/images/college-ai-preview.jpg"
+                  alt="Minimal preview of College AI Assistant conversational web interface"
+                  loading="lazy"
+                  width="960"
+                  height="536"
+                >
+              </picture>
+              <span class="project-index">PRJ // 02</span>
+            </div>
+            <div class="project-info">
+              <h3 class="project-title">College AI Assistant</h3>
+              <p class="project-desc">
+                An interactive campus companion web application crafted to help students explore academic resources,
+                schedules, and common campus queries through a clean conversational interface.
+              </p>
+              <ul class="project-tags" aria-label="Technologies used">
+                <li>HTML5</li>
+                <li>CSS3</li>
+                <li>JavaScript</li>
+                <li>UI Design</li>
+              </ul>
+              <div class="project-actions">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm project-placeholder-btn"
+                  data-project="College AI Assistant"
+                  data-link-type="Live Demo"
+                  aria-label="Live Demo for College AI Assistant — Placeholder URL pending"
+                >
+                  <span>Live Demo</span>
+                  <span class="status-tag status-tag--warn">Placeholder</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm project-placeholder-btn"
+                  data-project="College AI Assistant"
+                  data-link-type="GitHub Repository"
+                  aria-label="GitHub Repository for College AI Assistant — Placeholder URL pending"
+                >
+                  <span>GitHub Repository</span>
+                  <span class="status-tag status-tag--warn">Placeholder</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skills Section -->
+    <section class="section" id="skills" aria-labelledby="skills-title">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-kicker">03 // TECHNICAL MATRIX</span>
+          <h2 id="skills-title" class="section-title">Skills</h2>
+          <p class="section-subtitle">
+            Core languages, frontend technologies, and tooling used across builds.
+          </p>
+        </div>
+
+        <div class="skills-matrix" data-reveal>
+          <article class="skill-cell">
+            <div class="skill-cell__head">
+              <span class="skill-idx">01</span>
+              <span class="skill-cat">FRONTEND</span>
+            </div>
+            <h3 class="skill-name">HTML</h3>
+            <p class="skill-desc">Semantic HTML5 document structure, accessible landmarks, and clean markup.</p>
+          </article>
+
+          <article class="skill-cell">
+            <div class="skill-cell__head">
+              <span class="skill-idx">02</span>
+              <span class="skill-cat">STYLING</span>
+            </div>
+            <h3 class="skill-name">CSS</h3>
+            <p class="skill-desc">Modern CSS3 grid, flexbox, custom properties, precision spacing, and motion.</p>
+          </article>
+
+          <article class="skill-cell">
+            <div class="skill-cell__head">
+              <span class="skill-idx">03</span>
+              <span class="skill-cat">INTERACTIVITY</span>
+            </div>
+            <h3 class="skill-name">JavaScript</h3>
+            <p class="skill-desc">Vanilla ES6+, DOM orchestration, form validation, canvas, and REST APIs.</p>
+          </article>
+
+          <article class="skill-cell">
+            <div class="skill-cell__head">
+              <span class="skill-idx">04</span>
+              <span class="skill-cat">SYSTEMS</span>
+            </div>
+            <h3 class="skill-name">C</h3>
+            <p class="skill-desc">Procedural programming, pointers, memory fundamentals, and structured logic.</p>
+          </article>
+
+          <article class="skill-cell">
+            <div class="skill-cell__head">
+              <span class="skill-idx">05</span>
+              <span class="skill-cat">OOP / DSA</span>
+            </div>
+            <h3 class="skill-name">C++</h3>
+            <p class="skill-desc">Object-oriented design, STL containers, and algorithmic problem solving.</p>
+          </article>
+
+          <article class="skill-cell">
+            <div class="skill-cell__head">
+              <span class="skill-idx">06</span>
+              <span class="skill-cat">VERSIONING</span>
+            </div>
+            <h3 class="skill-name">Git</h3>
+            <p class="skill-desc">Commit workflows, branching, merging, and clean change tracking.</p>
+          </article>
+
+          <article class="skill-cell">
+            <div class="skill-cell__head">
+              <span class="skill-idx">07</span>
+              <span class="skill-cat">PLATFORM</span>
+            </div>
+            <h3 class="skill-name">GitHub</h3>
+            <p class="skill-desc">Repository hosting, collaboration, and static deployment via GitHub Pages.</p>
+          </article>
+
+          <article class="skill-cell">
+            <div class="skill-cell__head">
+              <span class="skill-idx">08</span>
+              <span class="skill-cat">LAYOUT</span>
+            </div>
+            <h3 class="skill-name">Responsive Web Design</h3>
+            <p class="skill-desc">Fluid grids, mobile-first breakpoints, and reliable cross-device ergonomics.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- GitHub Section -->
+    <section class="section" id="github" aria-labelledby="github-title">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-kicker">04 // REPOSITORIES</span>
+          <h2 id="github-title" class="section-title">GitHub</h2>
+        </div>
+
+        <div class="editorial-frame github-bar" data-reveal>
+          <div class="github-bar__identity">
+            <div class="github-avatar" id="github-avatar">
+              <span class="github-avatar__fallback" aria-hidden="true">RK</span>
+            </div>
+            <div>
+              <div class="github-handle-row">
+                <h3 class="github-name" id="github-display-name">Rishabh Kumar</h3>
+                <span class="github-username">@codex-rishabh</span>
+              </div>
+              <p class="github-bio" id="github-bio">
+                Frontend Developer &amp; B.Tech CSE Student building web applications and exploring modern software engineering.
+              </p>
+            </div>
+          </div>
+
+          <div class="github-bar__right">
+            <div class="github-stats" id="github-stats" hidden>
+              <div class="github-stat">
+                <span class="github-stat__value" id="stat-repos">—</span>
+                <span class="github-stat__label">REPOS</span>
+              </div>
+              <div class="github-stat">
+                <span class="github-stat__value" id="stat-followers">—</span>
+                <span class="github-stat__label">FOLLOWERS</span>
+              </div>
+              <div class="github-stat">
+                <span class="github-stat__value" id="stat-following">—</span>
+                <span class="github-stat__label">FOLLOWING</span>
+              </div>
+            </div>
+
+            <a
+              href="https://github.com/codex-rishabh"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-outline btn-sm"
+            >
+              <span>Visit Profile</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="github-repos-wrapper" data-reveal data-reveal-delay="60">
+          <div class="github-repos-header">
+            <span class="mono-label">PUBLIC REPOSITORY INDEX</span>
+            <span class="github-status-pill" id="github-status-pill">CONNECTING TO GITHUB API…</span>
+          </div>
+          <div class="github-repos-grid" id="github-repos-grid" aria-live="polite">
+            <noscript>
+              <div class="editorial-frame repo-fallback">
+                <p>JavaScript is disabled. Visit GitHub directly to browse public repositories.</p>
+                <a href="https://github.com/codex-rishabh" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                  View @codex-rishabh on GitHub &nearr;
+                </a>
+              </div>
+            </noscript>
+            <div class="editorial-frame repo-skeleton" aria-hidden="true"></div>
+            <div class="editorial-frame repo-skeleton" aria-hidden="true"></div>
+            <div class="editorial-frame repo-skeleton" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Education Section -->
+    <section class="section" id="education" aria-labelledby="education-title">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-kicker">05 // ACADEMICS</span>
+          <h2 id="education-title" class="section-title">Education</h2>
+        </div>
+
+        <article class="editorial-frame education-block" data-reveal>
+          <div class="education-block__meta">
+            <span class="led-indicator" aria-hidden="true"></span>
+            <span class="mono-label">UNDERGRADUATE DEGREE</span>
+          </div>
+          <div class="education-block__main">
+            <h3 class="education-degree">Bachelor of Technology (B.Tech) in Computer Science &amp; Engineering</h3>
+            <p class="education-desc">
+              Pursuing undergraduate studies in Computer Science &amp; Engineering with a focus on programming
+              fundamentals (C &amp; C++), modern frontend web development (HTML5, CSS3, JavaScript), and structured
+              project building.
+            </p>
+            <div class="editorial-tags">
+              <span class="mono-tag">Programming Fundamentals</span>
+              <span class="mono-tag">Web Development</span>
+              <span class="mono-tag">Object-Oriented Design</span>
+              <span class="mono-tag">Version Control</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="section" id="contact" aria-labelledby="contact-title">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-kicker">06 // COMMUNICATION</span>
+          <h2 id="contact-title" class="section-title">Contact</h2>
+          <p class="section-subtitle">
+            Direct channels and inquiry form for collaborations, projects, or engineering discussions.
+          </p>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-list" data-reveal>
+            <a href="mailto:krishabh7928@gmail.com" class="contact-row-link">
+              <div class="contact-row-link__meta">
+                <span class="mono-label">01 // EMAIL</span>
+                <span class="status-tag status-tag--ok">Verified</span>
+              </div>
+              <span class="contact-row-link__val">krishabh7928@gmail.com</span>
+              <span class="contact-row-link__hint">Open default mail client &nearr;</span>
+            </a>
+
+            <a
+              href="https://www.linkedin.com/in/rishabhkumar-cse"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="contact-row-link"
+            >
+              <div class="contact-row-link__meta">
+                <span class="mono-label">02 // LINKEDIN</span>
+                <span class="status-tag status-tag--ok">Verified</span>
+              </div>
+              <span class="contact-row-link__val">linkedin.com/in/rishabhkumar-cse</span>
+              <span class="contact-row-link__hint">Open profile in new tab &nearr;</span>
+            </a>
+
+            <a
+              href="https://github.com/codex-rishabh"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="contact-row-link"
+            >
+              <div class="contact-row-link__meta">
+                <span class="mono-label">03 // GITHUB</span>
+                <span class="status-tag status-tag--ok">Verified</span>
+              </div>
+              <span class="contact-row-link__val">github.com/codex-rishabh</span>
+              <span class="contact-row-link__hint">Open repositories in new tab &nearr;</span>
+            </a>
+          </div>
+
+          <form
+            class="editorial-frame contact-form"
+            id="contact-form"
+            novalidate
+            data-reveal
+            data-reveal-delay="80"
+          >
+            <div class="form-row">
+              <div class="form-group">
+                <label for="contact-name">YOUR NAME</label>
+                <input
+                  type="text"
+                  id="contact-name"
+                  name="from_name"
+                  placeholder="Enter your full name"
+                  autocomplete="name"
+                  required
+                  aria-describedby="name-error"
+                >
+                <span class="field-error" id="name-error" role="alert"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="contact-email">EMAIL ADDRESS</label>
+                <input
+                  type="email"
+                  id="contact-email"
+                  name="from_email"
+                  placeholder="you@example.com"
+                  autocomplete="email"
+                  required
+                  aria-describedby="email-error"
+                >
+                <span class="field-error" id="email-error" role="alert"></span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="contact-subject">SUBJECT</label>
+              <input
+                type="text"
+                id="contact-subject"
+                name="subject"
+                placeholder="Project inquiry, collaboration, or greeting"
+                required
+                aria-describedby="subject-error"
+              >
+              <span class="field-error" id="subject-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="contact-message">MESSAGE</label>
+              <textarea
+                id="contact-message"
+                name="message"
+                rows="5"
+                placeholder="Write your message here..."
+                required
+                aria-describedby="message-error"
+              ></textarea>
+              <span class="field-error" id="message-error" role="alert"></span>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-full">
+                <span>Send Message</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
+            </div>
+
+            <div class="form-feedback" id="form-feedback" role="status" aria-live="polite" hidden></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Direct Send Email Section -->
+    <section class="section" id="send-email" aria-labelledby="send-email-title">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-kicker">07 // DIRECT DISPATCH</span>
+          <h2 id="send-email-title" class="section-title">Send Email</h2>
+          <p class="section-subtitle">
+            Send a direct email to any recipient address using EmailJS (explicitly triggered on submit only).
+          </p>
+        </div>
+
+        <div class="send-email-grid">
+          <aside class="editorial-frame dispatch-panel" data-reveal aria-label="Direct email configuration details">
+            <div class="academic-panel__head">
+              <span class="mono-label">DISPATCH // CONFIG</span>
+              <span class="led-indicator led-indicator--sm" aria-hidden="true"></span>
+            </div>
+            <dl class="academic-list">
+              <div class="academic-row">
+                <dt>MODE</dt>
+                <dd>Direct Outbound Email</dd>
+              </div>
+              <div class="academic-row">
+                <dt>RECIPIENT FIELD</dt>
+                <dd><code>{{to_email}}</code> (Dynamic Recipient)</dd>
+              </div>
+              <div class="academic-row">
+                <dt>SENDER FIELDS</dt>
+                <dd><code>{{from_name}}</code> / <code>{{from_email}}</code></dd>
+              </div>
+              <div class="academic-row">
+                <dt>SERVICE</dt>
+                <dd>EmailJS Browser SDK</dd>
+              </div>
+            </dl>
+          </aside>
+
+          <form
+            class="editorial-frame contact-form"
+            id="send-email-form"
+            novalidate
+            data-reveal
+            data-reveal-delay="80"
+          >
+            <div class="form-group">
+              <label for="dispatch-to-email">RECIPIENT EMAIL</label>
+              <input
+                type="email"
+                id="dispatch-to-email"
+                name="to_email"
+                placeholder="recipient@example.com"
+                autocomplete="email"
+                required
+                aria-describedby="dispatch-to-error"
+              >
+              <span class="field-error" id="dispatch-to-error" role="alert"></span>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="dispatch-from-name">SENDER NAME</label>
+                <input
+                  type="text"
+                  id="dispatch-from-name"
+                  name="from_name"
+                  placeholder="Enter sender name"
+                  autocomplete="name"
+                  required
+                  aria-describedby="dispatch-from-name-error"
+                >
+                <span class="field-error" id="dispatch-from-name-error" role="alert"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="dispatch-from-email">SENDER EMAIL</label>
+                <input
+                  type="email"
+                  id="dispatch-from-email"
+                  name="from_email"
+                  placeholder="sender@example.com"
+                  autocomplete="email"
+                  required
+                  aria-describedby="dispatch-from-email-error"
+                >
+                <span class="field-error" id="dispatch-from-email-error" role="alert"></span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="dispatch-subject">SUBJECT</label>
+              <input
+                type="text"
+                id="dispatch-subject"
+                name="subject"
+                placeholder="Enter email subject"
+                required
+                aria-describedby="dispatch-subject-error"
+              >
+              <span class="field-error" id="dispatch-subject-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="dispatch-message">MESSAGE</label>
+              <textarea
+                id="dispatch-message"
+                name="message"
+                rows="5"
+                placeholder="Write the message to deliver..."
+                required
+                aria-describedby="dispatch-message-error"
+              ></textarea>
+              <span class="field-error" id="dispatch-message-error" role="alert"></span>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-full">
+                <span>Send Email</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
+            </div>
+
+            <div class="form-feedback" id="dispatch-feedback" role="status" aria-live="polite" hidden></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a href="#home" class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-text">RISHABH KUMAR</span>
+        </a>
+        <p class="footer-copy">
+          &copy; <span id="footer-year">2026</span> RISHABH KUMAR // HTML5 • CSS3 • VANILLA JS
+        </p>
+      </div>
+
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <a href="#about">About</a>
+        <a href="#projects">Projects</a>
+        <a href="#skills">Skills</a>
+        <a href="#github">GitHub</a>
+        <a href="#contact">Contact</a>
+        <a href="#send-email">Send Email</a>
+      </nav>
+
+      <a href="#home" class="btn btn-outline btn-sm back-to-top" aria-label="Back to top">
+        <span>Top &uarr;</span>
+      </a>
+    </div>
+  </footer>
+
+  <!-- Interactive Modal (Resume Preview & Placeholder Link Notice) -->
+  <div class="modal-overlay" id="portfolio-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="editorial-frame modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-title" class="modal-title">Modal Title</h3>
+        <button type="button" class="drawer-close" id="modal-close" aria-label="Close dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
