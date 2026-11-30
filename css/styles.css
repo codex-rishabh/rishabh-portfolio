@@ -914,6 +914,7 @@ h1, h2, h3, h4, p, dl, dd, dt {
   z-index: 9997;
   transform-origin: center center;
   will-change: transform;
+  contain: layout style;
 }
 
 .psycho-svg {
