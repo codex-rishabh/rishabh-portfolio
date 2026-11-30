@@ -1078,10 +1078,7 @@ function initPinkCursorTrail() {
   }
 
   function renderTrail(now) {
-    const rect = canvas.getBoundingClientRect();
-    const curW = rect.width > 0 ? rect.width : window.innerWidth;
-    const curH = rect.height > 0 ? rect.height : window.innerHeight;
-    if (Math.abs(curW - width) > 1 || Math.abs(curH - height) > 1) {
+    if (width === 0 || height === 0) {
       resizeCanvas();
     }
 
@@ -1549,7 +1546,7 @@ function initPsychoCharacter() {
 
   const sparkleCtx = sparkleCanvas ? sparkleCanvas.getContext("2d") : null;
   const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
-  const maxSparkles = isCoarsePointer ? 48 : 80;
+  const maxSparkles = isCoarsePointer ? 34 : 68;
 
   // Pre-allocated sparkle object pool (zero per-frame GC allocation on mobile)
   const sparklePool = new Array(maxSparkles);
@@ -1589,11 +1586,12 @@ function initPsychoCharacter() {
   let lastIdleSparkleAt = 0;
   let avgFrameDt = 16.67;
   let perfTier = 1; // 1 = full quality, 0.55 = adaptive lighter mode if FPS drops
+  let canvasNeedsClear = false;
 
   function resizeSparkleCanvas() {
     if (!sparkleCanvas || !sparkleCtx) return;
     const dpr = isCoarsePointer
-      ? Math.min(window.devicePixelRatio || 1, 1.5)
+      ? Math.min(window.devicePixelRatio || 1, 1.25)
       : Math.min(window.devicePixelRatio || 1, 2);
     const rect = sparkleCanvas.getBoundingClientRect();
     sparkleWidth = rect.width > 0 ? rect.width : window.innerWidth;
@@ -1601,6 +1599,7 @@ function initPsychoCharacter() {
     sparkleCanvas.width = Math.max(1, Math.floor(sparkleWidth * dpr));
     sparkleCanvas.height = Math.max(1, Math.floor(sparkleHeight * dpr));
     sparkleCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvasNeedsClear = false;
   }
 
   function spawnSparkle(x, y, vxBase, vyBase, hueVal, now, isStar) {
@@ -1632,8 +1631,8 @@ function initPsychoCharacter() {
     const dist = Math.hypot(dx, dy);
     if (dist < 1.5) return;
 
-    const spacing = perfTier > 0.7 ? (isCoarsePointer ? 13 : 11) : 20;
-    const maxSteps = isCoarsePointer ? 7 : 10;
+    const spacing = perfTier > 0.7 ? (isCoarsePointer ? 15 : 12) : 22;
+    const maxSteps = isCoarsePointer ? 5 : 9;
     const steps = Math.min(maxSteps, Math.max(1, Math.ceil(dist / spacing)));
 
     for (let s = 1; s <= steps; s++) {
@@ -1647,7 +1646,17 @@ function initPsychoCharacter() {
 
   function renderSparkles(now, dtScale) {
     if (!sparkleCtx) return;
+    let hasActive = false;
+    for (let i = 0; i < maxSparkles; i++) {
+      if (sparklePool[i].active) {
+        hasActive = true;
+        break;
+      }
+    }
+    if (!hasActive && !canvasNeedsClear) return;
+
     sparkleCtx.clearRect(0, 0, sparkleWidth, sparkleHeight);
+    canvasNeedsClear = hasActive;
 
     const decay = Math.pow(0.985, dtScale);
     for (let i = 0; i < maxSparkles; i++) {
@@ -1710,12 +1719,19 @@ function initPsychoCharacter() {
     sparkleCtx.globalAlpha = 1;
   }
 
+  if (stage._phyloInit) return;
+  stage._phyloInit = true;
+
   // Promote Phylo onto body fixed flight stage while reserving perch space in hero
+  let lastScrollX = window.scrollX || window.pageXOffset || 0;
+  let lastScrollY = window.scrollY || window.pageYOffset || 0;
   const perchRectInit = (perch || stage).getBoundingClientRect();
   let stageW = perchRectInit.width > 0 ? perchRectInit.width : 164;
   let stageH = perchRectInit.height > 0 ? perchRectInit.height : 172;
-  let posX = perchRectInit.width > 0 ? perchRectInit.left : Math.max(20, window.innerWidth - stageW - 36);
-  let posY = perchRectInit.height > 0 ? perchRectInit.top : 110;
+  let perchDocLeft = (perchRectInit.width > 0 ? perchRectInit.left : Math.max(20, window.innerWidth - stageW - 36)) + lastScrollX;
+  let perchDocTop = (perchRectInit.width > 0 ? perchRectInit.top : 110) + lastScrollY;
+  let posX = perchDocLeft - lastScrollX;
+  let posY = perchDocTop - lastScrollY;
 
   if (stage.parentElement !== document.body) {
     stage.classList.add("is-flying");
@@ -1732,16 +1748,19 @@ function initPsychoCharacter() {
   let followUntil = 0;
   let flightTargetX = posX;
   let flightTargetY = posY;
+  let idleAnchorX = posX;
+  let idleAnchorY = posY;
+  let lastInputStamp = 0;
+  let lastInputX = posX + stageW * 0.5;
+  let lastInputY = posY + stageH * 0.5;
+  let exprAccumMs = 0;
   let isFollowingInput = false;
   let isTouchFlight = false;
   let physicalTouchActive = false;
   let activeTouchId = null;
   let prevEmitWorldX = posX + stageW * 0.5;
   let prevEmitWorldY = posY + stageH * 0.52;
-  let lastScrollX = window.scrollX || window.pageXOffset || 0;
-  let lastScrollY = window.scrollY || window.pageYOffset || 0;
   let frameCounter = 0;
-  let perchRectCache = perch ? perch.getBoundingClientRect() : null;
 
   function setAttrCached(el, key, value) {
     if (!el || el._lastAttrVal === value) return;
@@ -1750,11 +1769,14 @@ function initPsychoCharacter() {
   }
 
   function updateStageSize() {
+    const sx = window.scrollX || window.pageXOffset || 0;
+    const sy = window.scrollY || window.pageYOffset || 0;
     const refRect = perch ? perch.getBoundingClientRect() : null;
     if (refRect && refRect.width > 0) {
-      perchRectCache = refRect;
       stageW = refRect.width;
       stageH = refRect.height > 0 ? refRect.height : refRect.width * (236 / 232);
+      perchDocLeft = refRect.left + sx;
+      perchDocTop = refRect.top + sy;
     } else {
       stageW = window.innerWidth >= 960 ? 174 : window.innerWidth >= 640 ? 152 : Math.min(166, Math.max(132, window.innerWidth * 0.39));
       stageH = stageW * (236 / 232);
@@ -2077,26 +2099,20 @@ function initPsychoCharacter() {
       return;
     }
 
-    frameCounter += 1;
-    const dt = Math.min(48, Math.max(8, now - lastTickNow));
+    const rawDt = now - lastTickNow;
+    const dt = Math.min(48, Math.max(6, rawDt > 0 ? rawDt : 16.67));
     lastTickNow = now;
     const dtScale = dt / 16.67;
+    exprAccumMs += dt;
 
-    // Adaptive FPS budget: gracefully drop star polygons if mobile frame time rises > 24ms
+    // Adaptive FPS budget: simplify star shapes if mobile frame time > 22ms
     avgFrameDt = avgFrameDt * 0.9 + dt * 0.1;
-    perfTier = avgFrameDt > 24 ? 0.55 : 1;
+    perfTier = avgFrameDt > 22 ? 0.55 : 1;
 
-    // Refresh perch position periodically or during scroll instead of querying DOM unnecessarily
-    if (perch && (frameCounter % 6 === 0 || !perchRectCache)) {
-      perchRectCache = perch.getBoundingClientRect();
-    }
-    const perchRect = perchRectCache;
-    const perchVisible = Boolean(
-      perchRect &&
-      perchRect.width > 0 &&
-      perchRect.bottom > 50 &&
-      perchRect.top < window.innerHeight - 40
-    );
+    // Pure O(1) math using cached document perch coords (zero getBoundingClientRect reflows in rAF!)
+    const perchViewLeft = perchDocLeft - lastScrollX;
+    const perchViewTop = perchDocTop - lastScrollY;
+    const perchVisible = perchViewTop > -stageH * 0.35 && perchViewTop < window.innerHeight * 0.72;
 
     let destX = flightTargetX;
     let destY = flightTargetY;
@@ -2104,38 +2120,30 @@ function initPsychoCharacter() {
 
     if (now > followUntil && !physicalTouchActive) {
       isFollowingInput = false;
-      const hoverX = Math.sin(now * 0.0014) * 14 + Math.cos(now * 0.0023) * 6;
-      const hoverY = Math.cos(now * 0.0019) * 10 + Math.sin(now * 0.0031) * 5;
-      if (perchVisible && perchRect) {
-        destX = perchRect.left + hoverX * 0.45;
-        destY = perchRect.top + hoverY * 0.55;
+      const hoverX = Math.sin(now * 0.0014) * 12 + Math.cos(now * 0.0023) * 5;
+      const hoverY = Math.cos(now * 0.0019) * 9 + Math.sin(now * 0.0031) * 4;
+      if (perchVisible) {
+        destX = perchViewLeft + hoverX * 0.45;
+        destY = perchViewTop + hoverY * 0.55;
         returningHome = true;
       } else {
-        const safeRightX = Math.max(14, window.innerWidth - stageW - 22);
-        const safeTopY = window.innerHeight * 0.22;
-        destX = safeRightX + hoverX;
-        destY = safeTopY + hoverY * 1.4;
+        // Stay gracefully hovering near last active viewport spot instead of jumping away
+        destX = Math.max(8, Math.min(window.innerWidth - stageW * 0.9, idleAnchorX + hoverX));
+        destY = Math.max(58, Math.min(window.innerHeight - stageH * 0.9, idleAnchorY + hoverY));
       }
     }
 
-    // Frame-rate independent flight:
-    // - Mobile touch: instant, responsive exponential tracking with zero sluggishness
-    // - Desktop mouse: smooth slight aerodynamic trailing delay
+    // Unified delta-time exponential flight smoothing (zero branch switch snap/jump)
     const prevX = posX;
     const prevY = posY;
-    if (isTouchFlight && (isFollowingInput || physicalTouchActive)) {
-      const followRate = 1 - Math.exp(-dt * 0.026);
-      posX += (destX - posX) * followRate;
-      posY += (destY - posY) * followRate;
-      vx = (posX - prevX) / Math.max(0.5, dtScale);
-      vy = (posY - prevY) / Math.max(0.5, dtScale);
-    } else {
-      const spring = isFollowingInput ? 0.022 : 0.011;
-      vx = (vx + (destX - posX) * spring * dtScale) * Math.pow(0.8, dtScale);
-      vy = (vy + (destY - posY) * spring * dtScale) * Math.pow(0.8, dtScale);
-      posX += vx * dtScale;
-      posY += vy * dtScale;
-    }
+    const rateLambda = (isFollowingInput || physicalTouchActive)
+      ? (isTouchFlight ? 0.024 : 0.015)
+      : (returningHome ? 0.0075 : 0.009);
+    const alpha = 1 - Math.exp(-dt * rateLambda);
+    posX += (destX - posX) * alpha;
+    posY += (destY - posY) * alpha;
+    vx = (posX - prevX) / dtScale;
+    vy = (posY - prevY) / dtScale;
 
     const minX = -stageW * 0.1;
     const maxX = Math.max(10, window.innerWidth - stageW * 0.88);
@@ -2145,20 +2153,20 @@ function initPsychoCharacter() {
     posY = Math.max(minY, Math.min(maxY, posY));
 
     const speed = Math.hypot(vx, vy);
-    const targetBankRot = Math.max(-22, Math.min(22, vx * 1.65));
-    const targetFlightScale = returningHome && speed < 0.9 ? 1.0 : 0.85;
-    const bankLerp = 1 - Math.exp(-dt * 0.012);
+    const targetBankRot = Math.max(-22, Math.min(22, vx * 1.45));
+    const targetFlightScale = returningHome && speed < 0.9 ? 1.0 : 0.86;
+    const bankLerp = 1 - Math.exp(-dt * 0.014);
     curBankRot += (targetBankRot - curBankRot) * bankLerp;
-    curFlightScale += (targetFlightScale - curFlightScale) * (1 - Math.exp(-dt * 0.008));
+    curFlightScale += (targetFlightScale - curFlightScale) * (1 - Math.exp(-dt * 0.009));
 
     stage.style.transform = `translate3d(${posX.toFixed(1)}px, ${posY.toFixed(1)}px, 0) rotate(${curBankRot.toFixed(1)}deg) scale(${curFlightScale.toFixed(3)})`;
 
-    // 2. Wing flapping (butterfly-inspired 3D perspective beats)
-    const flapSpeed = 0.011 + Math.min(0.024, speed * 0.0022);
+    // 2. Wing flapping synced with flight velocity
+    const flapSpeed = 0.011 + Math.min(0.024, speed * 0.002);
     wingPhase += dt * flapSpeed;
     const flapWave = Math.sin(wingPhase);
     const wingFold = 0.44 + 0.56 * (0.5 + 0.5 * flapWave);
-    const wingSweep = flapWave * (11 + Math.min(11, speed * 0.9));
+    const wingSweep = flapWave * (11 + Math.min(11, speed * 0.85));
 
     setAttrCached(
       wingLeft,
@@ -2176,11 +2184,11 @@ function initPsychoCharacter() {
     const cxWorld = posX + stageW * 0.5;
     const cyWorld = posY + stageH * 0.52;
     const moveStep = Math.hypot(cxWorld - prevEmitWorldX, cyWorld - prevEmitWorldY);
-    if (moveStep >= 4) {
+    if (moveStep >= 4.5) {
       emitInterpolatedSparkles(prevEmitWorldX, prevEmitWorldY, cxWorld, cyWorld, vx, vy, now);
       prevEmitWorldX = cxWorld;
       prevEmitWorldY = cyWorld;
-    } else if (now - lastIdleSparkleAt >= (isCoarsePointer ? 210 : 150)) {
+    } else if (now - lastIdleSparkleAt >= (isCoarsePointer ? 240 : 160)) {
       lastIdleSparkleAt = now;
       const side = Math.random() < 0.5 ? -1 : 1;
       spawnSparkle(
@@ -2190,17 +2198,17 @@ function initPsychoCharacter() {
         vy - 0.55,
         sparkleHue,
         now,
-        Math.random() < 0.5
+        Math.random() < 0.45
       );
       prevEmitWorldX = cxWorld;
       prevEmitWorldY = cyWorld;
     }
     renderSparkles(now, dtScale);
 
-    // 4. Expressive eyes & personality (lightweight cached DOM updates; secondary joints throttled on mobile)
+    // 4. Expressive eyes & personality (delta-time lerped; batched at ~28Hz on mobile to save SVG repaints)
     if (speed > 1.8 && now > pointerPeekUntil - 200) {
-      targetEyeX = Math.max(-4.8, Math.min(4.8, vx * 0.65));
-      targetEyeY = Math.max(-3.4, Math.min(3.4, vy * 0.55));
+      targetEyeX = Math.max(-4.5, Math.min(4.5, vx * 0.6));
+      targetEyeY = Math.max(-3.2, Math.min(3.2, vy * 0.5));
     }
 
     const eyeLerp = 1 - Math.exp(-dt * 0.015);
@@ -2214,16 +2222,17 @@ function initPsychoCharacter() {
       Math.cos(now * 0.00089) * 0.9;
     const bounceWave = Math.sin(now * 0.0034) + 0.35 * Math.sin(now * 0.0053);
 
-    curHopAmp += (act.hopAmp - curHopAmp) * 0.07;
+    curHopAmp += (act.hopAmp - curHopAmp) * Math.min(1, 0.07 * dtScale);
     const hopOffset =
       now < hopBoostUntil ? -Math.abs(Math.sin(now * 0.0115)) * 7.2 : bounceWave * curHopAmp;
-    curFloatBurst += (hopOffset - curFloatBurst) * 0.13;
+    curFloatBurst += (hopOffset - curFloatBurst) * Math.min(1, 0.13 * dtScale);
 
     const wiggleLean = act.wave === "wiggle" ? Math.sin(now * 0.015) * 6.5 : 0;
     const targetHeadRot = curEyeX * 0.95 + organicSway + act.headTilt + wiggleLean;
     const targetBodyRot = curEyeX * 0.28 - organicSway * 0.42 + act.bodyTilt - wiggleLean * 0.5;
-    curHeadRot += (targetHeadRot - curHeadRot) * 0.1;
-    curBodyRot += (targetBodyRot - curBodyRot) * 0.085;
+    const jointLerp = 1 - Math.exp(-dt * 0.008);
+    curHeadRot += (targetHeadRot - curHeadRot) * jointLerp;
+    curBodyRot += (targetBodyRot - curBodyRot) * jointLerp;
 
     let armLWave = Math.sin(now * 0.0027) * 3.5;
     let armRWave = Math.cos(now * 0.0029) * 3.5;
@@ -2239,42 +2248,43 @@ function initPsychoCharacter() {
       armRWave = -armLWave;
     }
 
-    curArmL += (act.armL + armLWave - curArmL) * 0.12;
-    curArmR += (act.armR + armRWave - curArmR) * 0.14;
-
-    curBrowLY += (act.browLY - curBrowLY) * 0.12;
-    curBrowRY += (act.browRY - curBrowRY) * 0.12;
-    curBrowLRot += (act.browLRot - curBrowLRot) * 0.12;
-    curBrowRRot += (act.browRRot - curBrowRRot) * 0.12;
-    curEyeScaleYL += (act.eyeYL - curEyeScaleYL) * 0.13;
-    curEyeScaleYR += (act.eyeYR - curEyeScaleYR) * 0.13;
-    curPupilScale += (act.pupilScale - curPupilScale) * 0.13;
-    curMouthSX += (act.mouthSX - curMouthSX) * 0.12;
-    curMouthSY += (act.mouthSY - curMouthSY) * 0.12;
-    curMouthRot += (act.mouthRot - curMouthRot) * 0.12;
+    const exprLerp = 1 - Math.exp(-dt * 0.01);
+    curArmL += (act.armL + armLWave - curArmL) * exprLerp;
+    curArmR += (act.armR + armRWave - curArmR) * exprLerp;
+    curBrowLY += (act.browLY - curBrowLY) * exprLerp;
+    curBrowRY += (act.browRY - curBrowRY) * exprLerp;
+    curBrowLRot += (act.browLRot - curBrowLRot) * exprLerp;
+    curBrowRRot += (act.browRRot - curBrowRRot) * exprLerp;
+    curEyeScaleYL += (act.eyeYL - curEyeScaleYL) * exprLerp;
+    curEyeScaleYR += (act.eyeYR - curEyeScaleYR) * exprLerp;
+    curPupilScale += (act.pupilScale - curPupilScale) * exprLerp;
+    curMouthSX += (act.mouthSX - curMouthSX) * exprLerp;
+    curMouthSY += (act.mouthSY - curMouthSY) * exprLerp;
+    curMouthRot += (act.mouthRot - curMouthRot) * exprLerp;
 
     const headOffsetX = curEyeX * 0.48;
     const headOffsetY = curEyeY * 0.38 + curFloatBurst * 0.65;
 
-    setAttrCached(
-      pupilLeft,
-      "transform",
-      `translate(${curEyeX.toFixed(1)}, ${curEyeY.toFixed(1)}) translate(72 84) scale(${curPupilScale.toFixed(2)}) translate(-72 -84)`
-    );
-    setAttrCached(
-      pupilRight,
-      "transform",
-      `translate(${curEyeX.toFixed(1)}, ${curEyeY.toFixed(1)}) translate(108 84) scale(${curPupilScale.toFixed(2)}) translate(-108 -84)`
-    );
-    setAttrCached(
-      head,
-      "transform",
-      `translate(${headOffsetX.toFixed(1)}, ${headOffsetY.toFixed(1)}) rotate(${curHeadRot.toFixed(1)} 90 112)`
-    );
-    setAttrCached(floatGroup, "transform", `translate(0, ${(curFloatBurst * 0.45).toFixed(1)})`);
+    const exprInterval = isCoarsePointer ? 32 : 16;
+    if (exprAccumMs >= exprInterval) {
+      exprAccumMs = 0;
 
-    // On coarse mobile, update secondary micro-expressions every 2nd frame (~30Hz) to halve SVG DOM writes
-    if (!isCoarsePointer || (frameCounter & 1) === 0) {
+      setAttrCached(
+        pupilLeft,
+        "transform",
+        `translate(${curEyeX.toFixed(1)}, ${curEyeY.toFixed(1)}) translate(72 84) scale(${curPupilScale.toFixed(2)}) translate(-72 -84)`
+      );
+      setAttrCached(
+        pupilRight,
+        "transform",
+        `translate(${curEyeX.toFixed(1)}, ${curEyeY.toFixed(1)}) translate(108 84) scale(${curPupilScale.toFixed(2)}) translate(-108 -84)`
+      );
+      setAttrCached(
+        head,
+        "transform",
+        `translate(${headOffsetX.toFixed(1)}, ${headOffsetY.toFixed(1)}) rotate(${curHeadRot.toFixed(1)} 90 112)`
+      );
+      setAttrCached(floatGroup, "transform", `translate(0, ${(curFloatBurst * 0.45).toFixed(1)})`);
       setAttrCached(
         eyeLeft,
         "transform",
@@ -2329,8 +2339,22 @@ function initPsychoCharacter() {
     if (!isVisible) return;
     const now = performance.now();
 
+    // Deduplicate touchstart+pointerdown / touchmove+pointermove firing for same sample
+    if (
+      now - lastInputStamp < 6 &&
+      Math.abs(clientX - lastInputX) < 1 &&
+      Math.abs(clientY - lastInputY) < 1
+    ) {
+      return;
+    }
+    lastInputStamp = now;
+    lastInputX = clientX;
+    lastInputY = clientY;
+
     isTouchFlight = fromTouch;
-    const offsetRatioX = fromTouch ? (clientX < window.innerWidth * 0.6 ? 0.12 : -0.95) : (clientX < window.innerWidth * 0.65 ? 0.18 : -1.05);
+    const offsetRatioX = fromTouch
+      ? (clientX < window.innerWidth * 0.6 ? 0.12 : -0.95)
+      : (clientX < window.innerWidth * 0.65 ? 0.18 : -1.05);
     const offsetRatioY = fromTouch ? -0.78 : -0.58;
 
     flightTargetX = Math.max(
@@ -2341,6 +2365,8 @@ function initPsychoCharacter() {
       8,
       Math.min(window.innerHeight - stageH * 0.9, clientY + stageH * offsetRatioY)
     );
+    idleAnchorX = flightTargetX;
+    idleAnchorY = flightTargetY;
     followUntil = now + (fromTouch ? 2400 : 3800);
     isFollowingInput = true;
 
@@ -2348,8 +2374,8 @@ function initPsychoCharacter() {
     const cy = posY + stageH * 0.38;
     const nx = Math.max(-1, Math.min(1, (clientX - cx) / 280));
     const ny = Math.max(-1, Math.min(1, (clientY - cy) / 230));
-    targetEyeX = nx * 4.8;
-    targetEyeY = ny * 3.4;
+    targetEyeX = nx * 4.5;
+    targetEyeY = ny * 3.2;
     pointerPeekUntil = now + 1450;
 
     if (lastPointerPos) {
@@ -2373,19 +2399,16 @@ function initPsychoCharacter() {
       lastScrollX = curX;
       lastScrollY = curY;
 
-      if (perch) {
-        perchRectCache = perch.getBoundingClientRect();
-      }
-
       if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25) {
         for (let i = 0; i < maxSparkles; i++) {
           if (sparklePool[i].active) {
-            sparklePool[i].x -= dx * 0.72;
-            sparklePool[i].y -= dy * 0.72;
+            sparklePool[i].x -= dx;
+            sparklePool[i].y -= dy;
           }
         }
-        prevEmitWorldX -= dx * 0.5;
-        prevEmitWorldY -= dy * 0.5;
+        prevEmitWorldX -= dx;
+        prevEmitWorldY -= dy;
+        canvasNeedsClear = true;
 
         targetEyeY = Math.max(-3.2, Math.min(3.2, dy > 0 ? 2.6 : -2.6));
         pointerPeekUntil = performance.now() + 750;
@@ -2418,19 +2441,20 @@ function initPsychoCharacter() {
       if (isTouch) physicalTouchActive = true;
       trackPointerCoordinates(event.clientX, event.clientY, isTouch);
       if (!isVisible) return;
-      const rect = stage.getBoundingClientRect();
+
+      // Hit-test using tracked flight bounds (zero forced DOM reflow!)
       if (
-        event.clientX >= rect.left &&
-        event.clientX <= rect.right &&
-        event.clientY >= rect.top &&
-        event.clientY <= rect.bottom
+        event.clientX >= posX &&
+        event.clientX <= posX + stageW &&
+        event.clientY >= posY &&
+        event.clientY <= posY + stageH
       ) {
         const reactions = ["cheeky-wave", "shocked-perk", "hyper-hop", "playful-wiggle"];
         triggerActivityByName(reactions[Math.floor(Math.random() * reactions.length)]);
         triggerBlink(true);
         const now = performance.now();
-        for (let i = 0; i < 5; i++) {
-          spawnSparkle(event.clientX, event.clientY, (Math.random() - 0.5) * 6, -2, sparkleHue + i * 38, now, true);
+        for (let i = 0; i < 4; i++) {
+          spawnSparkle(event.clientX, event.clientY, (Math.random() - 0.5) * 6, -2, sparkleHue + i * 42, now, true);
         }
       }
     },
@@ -2441,9 +2465,8 @@ function initPsychoCharacter() {
     if (event.pointerType !== "touch") return;
     if (event.type === "pointerup") {
       physicalTouchActive = false;
-      followUntil = Math.min(followUntil, performance.now() + 900);
+      followUntil = Math.min(followUntil, performance.now() + 650);
     }
-    // Note: on pointercancel (Android Chrome vertical scroll handoff), physicalTouchActive stays governed by touchstart/touchend!
   };
 
   document.addEventListener("pointerup", handlePhyloPointerEnd, { passive: true, capture: true });
@@ -2491,12 +2514,11 @@ function initPsychoCharacter() {
     }
     activeTouchId = null;
     physicalTouchActive = false;
-    followUntil = performance.now() + 850;
+    followUntil = performance.now() + 650;
   };
 
   document.addEventListener("touchend", endPhyloTouch, { passive: true, capture: true });
   document.addEventListener("touchcancel", () => {
-    // Keep flight continuity if scrolling continues until scroll settles
     physicalTouchActive = false;
   }, { passive: true, capture: true });
 
@@ -2524,10 +2546,22 @@ function initPsychoCharacter() {
     }
   });
 
+  window.addEventListener("pagehide", () => {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    window.clearTimeout(gazeTimerId);
+    window.clearTimeout(blinkTimerId);
+    window.clearTimeout(activityTimerId);
+  });
+
   scheduleNextActivity();
   scheduleNextGaze();
   scheduleNextBlink();
-  rafId = window.requestAnimationFrame(tick);
+  if (!rafId) {
+    rafId = window.requestAnimationFrame(tick);
+  }
 }
 
 /* --------------------------------------------------------------------------

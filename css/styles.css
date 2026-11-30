@@ -933,7 +933,6 @@ h1, h2, h3, h4, p, dl, dd, dt {
 
 .psycho-ground-shadow {
   transform-origin: 90px 208px;
-  animation: psychoShadowPulse 2.8s ease-in-out infinite;
 }
 
 .psycho-head {
@@ -942,20 +941,32 @@ h1, h2, h3, h4, p, dl, dd, dt {
 
 .cyclo-halo {
   transform-origin: 90px 96px;
-  animation: cycloHaloDrift 6.5s ease-in-out infinite;
 }
 
 .cyclo-core-ring {
   transform-origin: 90px 138px;
-  animation: cycloCoreSpin 4.4s linear infinite;
 }
 
-.cyclo-antenna-led {
-  animation: cycloLedPulse 2.1s ease-in-out infinite;
-}
+@media (hover: hover) and (pointer: fine) {
+  .psycho-ground-shadow {
+    animation: psychoShadowPulse 2.8s ease-in-out infinite;
+  }
 
-.cyclo-thruster-glow {
-  animation: cycloThrusterPulse 1.6s ease-in-out infinite alternate;
+  .cyclo-halo {
+    animation: cycloHaloDrift 6.5s ease-in-out infinite;
+  }
+
+  .cyclo-core-ring {
+    animation: cycloCoreSpin 4.4s linear infinite;
+  }
+
+  .cyclo-antenna-led {
+    animation: cycloLedPulse 2.1s ease-in-out infinite;
+  }
+
+  .cyclo-thruster-glow {
+    animation: cycloThrusterPulse 1.6s ease-in-out infinite alternate;
+  }
 }
 
 .psycho-eye-socket {
