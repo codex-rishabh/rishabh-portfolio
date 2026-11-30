@@ -1517,11 +1517,15 @@ function initPinkCursorTrail() {
 }
 
 /* --------------------------------------------------------------------------
-   9. Continuously Active 3D Psycho-Style Character Idle, Mood, Gesture & Gaze Engine
+   9. Flying 3D Phylo Mascot: Wingbeats, Sparkle Trail, Gaze & Reactive Flight
    -------------------------------------------------------------------------- */
 function initPsychoCharacter() {
   const stage = document.getElementById("psycho-companion");
+  const perch = document.getElementById("phylo-perch");
+  const sparkleCanvas = document.getElementById("phylo-sparkle-canvas");
   const floatGroup = document.getElementById("psycho-float-group");
+  const wingLeft = document.getElementById("phylo-wing-l");
+  const wingRight = document.getElementById("phylo-wing-r");
   const head = document.getElementById("psycho-head");
   const body = document.getElementById("psycho-body");
   const armLeft = document.getElementById("psycho-arm-l");
@@ -1539,8 +1543,157 @@ function initPsychoCharacter() {
   if (!stage || !head || !pupilLeft || !pupilRight) return;
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (sparkleCanvas) sparkleCanvas.style.display = "none";
     return;
   }
+
+  const sparkleCtx = sparkleCanvas ? sparkleCanvas.getContext("2d") : null;
+  const sparkles = [];
+  const maxSparkles = 80;
+  let sparkleWidth = window.innerWidth || 390;
+  let sparkleHeight = window.innerHeight || 844;
+  let sparkleHue = 190;
+  let lastIdleSparkleAt = 0;
+
+  function resizeSparkleCanvas() {
+    if (!sparkleCanvas || !sparkleCtx) return;
+    const isCoarse = window.matchMedia("(pointer: coarse)").matches;
+    const dpr = isCoarse
+      ? Math.min(window.devicePixelRatio || 1, 1.5)
+      : Math.min(window.devicePixelRatio || 1, 2);
+    const rect = sparkleCanvas.getBoundingClientRect();
+    sparkleWidth = rect.width > 0 ? rect.width : window.innerWidth;
+    sparkleHeight = rect.height > 0 ? rect.height : window.innerHeight;
+    sparkleCanvas.width = Math.max(1, Math.floor(sparkleWidth * dpr));
+    sparkleCanvas.height = Math.max(1, Math.floor(sparkleHeight * dpr));
+    sparkleCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function spawnSparkle(x, y, vxBase, vyBase, hueVal, now, isStar) {
+    if (!sparkleCtx) return;
+    if (sparkles.length >= maxSparkles) {
+      sparkles.shift();
+    }
+    const angle = Math.random() * Math.PI * 2;
+    const spread = 0.25 + Math.random() * 0.9;
+    sparkles.push({
+      x: x + (Math.random() - 0.5) * 10,
+      y: y + (Math.random() - 0.5) * 10,
+      vx: vxBase * -0.18 + Math.cos(angle) * spread,
+      vy: vyBase * -0.18 + Math.sin(angle) * spread - 0.15,
+      size: isStar ? 3.2 + Math.random() * 3.8 : 2.2 + Math.random() * 3.2,
+      hue: (hueVal + (Math.random() - 0.5) * 44 + 360) % 360,
+      rot: Math.random() * Math.PI,
+      vRot: (Math.random() - 0.5) * 0.08,
+      star: isStar,
+      born: now,
+      maxLife: 620 + Math.random() * 340
+    });
+  }
+
+  function drawStarSparkle(ctx, x, y, r, rot, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const inner = r * 0.28;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const rad = i % 2 === 0 ? r : inner;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function renderSparkles(now) {
+    if (!sparkleCtx) return;
+    sparkleCtx.clearRect(0, 0, sparkleWidth, sparkleHeight);
+
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const sp = sparkles[i];
+      const age = now - sp.born;
+      if (age >= sp.maxLife) {
+        sparkles.splice(i, 1);
+        continue;
+      }
+      const life = 1 - age / sp.maxLife;
+      sp.x += sp.vx;
+      sp.y += sp.vy;
+      sp.vx *= 0.985;
+      sp.vy *= 0.985;
+      sp.rot += sp.vRot;
+
+      const sHue = sp.hue.toFixed(1);
+      const twinkle = 0.65 + 0.35 * Math.sin(now * 0.018 + sp.born);
+      const alpha = Math.pow(life, 1.2) * twinkle;
+      const radius = sp.size * (0.45 + 0.55 * life);
+
+      // Fast outer glow halo
+      sparkleCtx.beginPath();
+      sparkleCtx.arc(sp.x, sp.y, radius * 2.1, 0, Math.PI * 2);
+      sparkleCtx.fillStyle = `hsla(${sHue}, 100%, 54%, ${(alpha * 0.24).toFixed(3)})`;
+      sparkleCtx.fill();
+
+      if (sp.star) {
+        drawStarSparkle(
+          sparkleCtx,
+          sp.x,
+          sp.y,
+          radius * 1.45,
+          sp.rot,
+          `hsla(${sHue}, 100%, 68%, ${(alpha * 0.95).toFixed(3)})`
+        );
+      } else {
+        sparkleCtx.beginPath();
+        sparkleCtx.arc(sp.x, sp.y, radius, 0, Math.PI * 2);
+        sparkleCtx.fillStyle = `hsla(${sHue}, 100%, 62%, ${(alpha * 0.9).toFixed(3)})`;
+        sparkleCtx.fill();
+      }
+    }
+  }
+
+  // Promote Phylo onto body fixed flight stage while reserving perch space in hero
+  const perchRectInit = (perch || stage).getBoundingClientRect();
+  let stageW = perchRectInit.width > 0 ? perchRectInit.width : 164;
+  let stageH = perchRectInit.height > 0 ? perchRectInit.height : 172;
+  let posX = perchRectInit.width > 0 ? perchRectInit.left : Math.max(20, window.innerWidth - stageW - 36);
+  let posY = perchRectInit.height > 0 ? perchRectInit.top : 110;
+
+  if (stage.parentElement !== document.body) {
+    stage.classList.add("is-flying");
+    document.body.appendChild(stage);
+  }
+  resizeSparkleCanvas();
+
+  let vx = 0;
+  let vy = 0;
+  let curBankRot = 0;
+  let curFlightScale = 1;
+  let wingPhase = 0;
+  let lastTickNow = performance.now();
+  let followUntil = 0;
+  let flightTargetX = posX;
+  let flightTargetY = posY;
+  let isFollowingInput = false;
+
+  function updateStageSize() {
+    const refRect = perch ? perch.getBoundingClientRect() : null;
+    if (refRect && refRect.width > 0) {
+      stageW = refRect.width;
+      stageH = refRect.height > 0 ? refRect.height : refRect.width * (236 / 232);
+    } else {
+      stageW = window.innerWidth >= 960 ? 174 : window.innerWidth >= 640 ? 152 : Math.min(166, Math.max(132, window.innerWidth * 0.39));
+      stageH = stageW * (236 / 232);
+    }
+    stage.style.width = `${stageW.toFixed(1)}px`;
+  }
+  updateStageSize();
 
   const gazePoints = [
     { x: -4.9, y: 0.2 },   // crisp left
@@ -1856,11 +2009,124 @@ function initPsychoCharacter() {
       return;
     }
 
+    const dt = Math.min(48, Math.max(8, now - lastTickNow));
+    lastTickNow = now;
+    const dtScale = dt / 16.67;
+
+    // 1. Flight destination: follow cursor/finger with natural delay, or hover at Hero perch / corner
+    const perchRect = perch ? perch.getBoundingClientRect() : null;
+    const perchVisible = Boolean(
+      perchRect &&
+      perchRect.width > 0 &&
+      perchRect.bottom > 50 &&
+      perchRect.top < window.innerHeight - 40
+    );
+
+    let destX = flightTargetX;
+    let destY = flightTargetY;
+    let returningHome = false;
+
+    if (now > followUntil) {
+      isFollowingInput = false;
+      const hoverX = Math.sin(now * 0.0014) * 14 + Math.cos(now * 0.0023) * 6;
+      const hoverY = Math.cos(now * 0.0019) * 10 + Math.sin(now * 0.0031) * 5;
+      if (perchVisible && perchRect) {
+        destX = perchRect.left + hoverX * 0.45;
+        destY = perchRect.top + hoverY * 0.55;
+        returningHome = true;
+      } else {
+        const safeRightX = Math.max(14, window.innerWidth - stageW - 22);
+        const safeTopY = window.innerHeight * 0.22;
+        destX = safeRightX + hoverX;
+        destY = safeTopY + hoverY * 1.4;
+      }
+    }
+
+    // Spring-damper flight with slight natural delay
+    const spring = isFollowingInput ? 0.0115 : 0.0075;
+    vx = (vx + (destX - posX) * spring * dtScale) * Math.pow(0.84, dtScale);
+    vy = (vy + (destY - posY) * spring * dtScale) * Math.pow(0.84, dtScale);
+    posX += vx * dtScale;
+    posY += vy * dtScale;
+
+    const minX = -stageW * 0.1;
+    const maxX = Math.max(10, window.innerWidth - stageW * 0.88);
+    const minY = 6;
+    const maxY = Math.max(16, window.innerHeight - stageH * 0.9);
+    posX = Math.max(minX, Math.min(maxX, posX));
+    posY = Math.max(minY, Math.min(maxY, posY));
+
+    const speed = Math.hypot(vx, vy);
+    const targetBankRot = Math.max(-24, Math.min(24, vx * 1.95));
+    const targetFlightScale = returningHome && speed < 0.9 ? 1.0 : 0.85;
+    curBankRot += (targetBankRot - curBankRot) * 0.12;
+    curFlightScale += (targetFlightScale - curFlightScale) * 0.08;
+
+    stage.style.transform = `translate3d(${posX.toFixed(2)}px, ${posY.toFixed(2)}px, 0) rotate(${curBankRot.toFixed(2)}deg) scale(${curFlightScale.toFixed(3)})`;
+
+    // 2. Wing flapping (butterfly-inspired 3D perspective wingbeats faster during flight)
+    const flapSpeed = 0.011 + Math.min(0.024, speed * 0.0024);
+    wingPhase += dt * flapSpeed;
+    const flapWave = Math.sin(wingPhase);
+    const wingFold = 0.44 + 0.56 * (0.5 + 0.5 * flapWave);
+    const wingSweep = flapWave * (11 + Math.min(11, speed * 0.9));
+
+    if (wingLeft) {
+      wingLeft.setAttribute(
+        "transform",
+        `translate(62 128) rotate(${(-wingSweep).toFixed(2)}) scale(${wingFold.toFixed(3)}, 1) translate(-62 -128)`
+      );
+    }
+    if (wingRight) {
+      wingRight.setAttribute(
+        "transform",
+        `translate(118 128) rotate(${wingSweep.toFixed(2)}) scale(${wingFold.toFixed(3)}, 1) translate(-118 -128)`
+      );
+    }
+
+    // 3. Continuous multicolor glowing sparkle particle wake
+    sparkleHue = (sparkleHue + dt * 0.14 + speed * 0.85) % 360;
+    const cxWorld = posX + stageW * 0.5;
+    const cyWorld = posY + stageH * 0.52;
+    if (speed > 0.75) {
+      const emitCount = speed > 6 ? 2 : 1;
+      for (let s = 0; s < emitCount; s++) {
+        const wingOffsetX = (s % 2 === 0 ? -0.26 : 0.26) * stageW * wingFold;
+        spawnSparkle(
+          cxWorld + wingOffsetX,
+          cyWorld + 4,
+          vx,
+          vy,
+          sparkleHue + s * 42,
+          now,
+          Math.random() < 0.45
+        );
+      }
+    } else if (now - lastIdleSparkleAt >= 150) {
+      lastIdleSparkleAt = now;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      spawnSparkle(
+        cxWorld + side * stageW * 0.28 * wingFold,
+        cyWorld + (Math.random() - 0.3) * 18,
+        vx,
+        vy - 0.6,
+        sparkleHue,
+        now,
+        Math.random() < 0.5
+      );
+    }
+    renderSparkles(now);
+
+    // 4. Expressive eyes, blinks, head/body articulation & cute gestures
+    if (speed > 1.8 && now > pointerPeekUntil - 200) {
+      targetEyeX = Math.max(-4.8, Math.min(4.8, vx * 0.65));
+      targetEyeY = Math.max(-3.4, Math.min(3.4, vy * 0.55));
+    }
+
     curEyeX += (targetEyeX - curEyeX) * 0.14;
     curEyeY += (targetEyeY - curEyeY) * 0.14;
 
     const act = currentActivity;
-    // Non-harmonic organic multi-frequency waves prevent robotic looping
     const organicSway =
       Math.sin(now * 0.00167) * 2.1 +
       Math.sin(now * 0.00293) * 1.15 +
@@ -1982,7 +2248,7 @@ function initPsychoCharacter() {
     }
 
     if (wings) {
-      const wingScale = (1 + Math.abs(curFloatBurst) * 0.014 + (act.wave !== "none" ? 0.04 : 0)).toFixed(3);
+      const wingScale = (1 + Math.abs(curFloatBurst) * 0.012 + Math.min(0.08, speed * 0.006)).toFixed(3);
       wings.setAttribute("transform", `translate(90 128) scale(${wingScale}, 1) translate(-90 -128)`);
     }
 
@@ -2001,23 +2267,37 @@ function initPsychoCharacter() {
   let lastPointerPos = null;
   let lastScrollPeekY = window.scrollY || 0;
 
-  function trackPointerCoordinates(clientX, clientY) {
+  function trackPointerCoordinates(clientX, clientY, followPointer = true) {
     if (!isVisible) return;
-    const rect = stage.getBoundingClientRect();
-    if (rect.width === 0) return;
-    const cx = rect.left + rect.width * 0.5;
-    const cy = rect.top + rect.height * 0.38;
+    const now = performance.now();
+
+    if (followPointer) {
+      const preferRightOffset = clientX < window.innerWidth * 0.65 ? stageW * 0.18 : -stageW * 1.05;
+      flightTargetX = Math.max(
+        6,
+        Math.min(window.innerWidth - stageW * 0.9, clientX + preferRightOffset)
+      );
+      flightTargetY = Math.max(
+        8,
+        Math.min(window.innerHeight - stageH * 0.9, clientY - stageH * 0.58)
+      );
+      followUntil = now + 3800;
+      isFollowingInput = true;
+    }
+
+    const cx = posX + stageW * 0.5;
+    const cy = posY + stageH * 0.38;
     const nx = Math.max(-1, Math.min(1, (clientX - cx) / 280));
     const ny = Math.max(-1, Math.min(1, (clientY - cy) / 230));
     targetEyeX = nx * 4.8;
     targetEyeY = ny * 3.4;
-    pointerPeekUntil = performance.now() + 1450;
+    pointerPeekUntil = now + 1450;
 
     if (lastPointerPos) {
       const moveDist = Math.hypot(clientX - lastPointerPos.x, clientY - lastPointerPos.y);
-      const nearCyclo = Math.hypot(clientX - cx, clientY - cy) < 220;
-      if (moveDist > 42 && nearCyclo && performance.now() > hopBoostUntil) {
-        hopBoostUntil = performance.now() + 550;
+      const nearPhylo = Math.hypot(clientX - cx, clientY - cy) < 220;
+      if (moveDist > 42 && nearPhylo && now > hopBoostUntil) {
+        hopBoostUntil = now + 550;
       }
     }
     lastPointerPos = { x: clientX, y: clientY };
@@ -2040,16 +2320,15 @@ function initPsychoCharacter() {
   document.addEventListener(
     "pointermove",
     (event) => {
-      trackPointerCoordinates(event.clientX, event.clientY);
+      trackPointerCoordinates(event.clientX, event.clientY, true);
     },
     { passive: true }
   );
 
-  // Passive tap/click reaction if the user pokes near the character (keeps pointer-events: none!)
   document.addEventListener(
     "pointerdown",
     (event) => {
-      trackPointerCoordinates(event.clientX, event.clientY);
+      trackPointerCoordinates(event.clientX, event.clientY, true);
       if (!isVisible) return;
       const rect = stage.getBoundingClientRect();
       if (
@@ -2061,6 +2340,9 @@ function initPsychoCharacter() {
         const reactions = ["cheeky-wave", "shocked-perk", "hyper-hop", "playful-wiggle"];
         triggerActivityByName(reactions[Math.floor(Math.random() * reactions.length)]);
         triggerBlink(true);
+        for (let i = 0; i < 6; i++) {
+          spawnSparkle(event.clientX, event.clientY, (Math.random() - 0.5) * 6, -2, sparkleHue + i * 35, performance.now(), true);
+        }
       }
     },
     { passive: true }
@@ -2071,7 +2353,7 @@ function initPsychoCharacter() {
     (event) => {
       const touch = event.changedTouches?.[0] || event.touches?.[0];
       if (touch) {
-        trackPointerCoordinates(touch.clientX, touch.clientY);
+        trackPointerCoordinates(touch.clientX, touch.clientY, true);
       }
     },
     { passive: true }
@@ -2082,30 +2364,35 @@ function initPsychoCharacter() {
     (event) => {
       const touch = event.touches?.[0];
       if (touch) {
-        trackPointerCoordinates(touch.clientX, touch.clientY);
+        trackPointerCoordinates(touch.clientX, touch.clientY, true);
       }
     },
     { passive: true }
   );
 
-  const heroSection = document.getElementById("home");
-  if ("IntersectionObserver" in window && heroSection) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          isVisible = entry.isIntersecting;
-          if (isVisible && !rafId) {
-            rafId = window.requestAnimationFrame(tick);
-          } else if (!isVisible && rafId) {
-            window.cancelAnimationFrame(rafId);
-            rafId = 0;
-          }
-        });
-      },
-      { threshold: 0.05 }
-    );
-    observer.observe(heroSection);
+  const handleViewportResize = () => {
+    resizeSparkleCanvas();
+    updateStageSize();
+  };
+
+  window.addEventListener("resize", handleViewportResize, { passive: true });
+  window.addEventListener("orientationchange", handleViewportResize, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", handleViewportResize, { passive: true });
   }
+
+  document.addEventListener("visibilitychange", () => {
+    isVisible = !document.hidden;
+    if (isVisible) {
+      lastTickNow = performance.now();
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    } else if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  });
 
   scheduleNextActivity();
   scheduleNextGaze();

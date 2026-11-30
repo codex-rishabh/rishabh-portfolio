@@ -28,7 +28,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Doto:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261130f">
+  <link rel="stylesheet" href="css/styles.css?v=20261130g">
   <noscript>
     <style>
       [data-reveal] {
@@ -44,6 +44,7 @@
 
   <!-- Subtle Technical Grid Backdrop -->
   <div class="editorial-grid-bg" aria-hidden="true"></div>
+  <canvas class="phylo-sparkle-canvas" id="phylo-sparkle-canvas" aria-hidden="true"></canvas>
   <canvas class="cursor-trail" id="cursor-trail" aria-hidden="true"></canvas>
 
   <!-- Navigation Header -->
@@ -187,244 +188,278 @@
               </div>
             </div>
 
-            <!-- Polished 3D Futuristic Phylo Mascot (Upper Hero Placement) -->
-            <div class="psycho-companion" id="psycho-companion" aria-hidden="true">
-              <svg class="psycho-svg" viewBox="0 0 180 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <radialGradient id="psycho-shadow-grad" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stop-color="#ff2e93" stop-opacity="0.58" />
-                    <stop offset="48%" stop-color="#22d3ee" stop-opacity="0.24" />
-                    <stop offset="76%" stop-color="#000000" stop-opacity="0.82" />
-                    <stop offset="100%" stop-color="#000000" stop-opacity="0" />
-                  </radialGradient>
-                  <radialGradient id="psycho-aura-grad" cx="50%" cy="46%" r="52%">
-                    <stop offset="0%" stop-color="#ff2e93" stop-opacity="0.28" />
-                    <stop offset="45%" stop-color="#22d3ee" stop-opacity="0.14" />
-                    <stop offset="100%" stop-color="#000000" stop-opacity="0" />
-                  </radialGradient>
-                  <linearGradient id="psycho-rim-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#22d3ee" />
-                    <stop offset="48%" stop-color="#ff2e93" />
-                    <stop offset="100%" stop-color="#ff85c2" />
-                  </linearGradient>
-                  <radialGradient id="cyclo-ceramic-grad" cx="34%" cy="22%" r="76%">
-                    <stop offset="0%" stop-color="#ffffff" />
-                    <stop offset="38%" stop-color="#e8eef7" />
-                    <stop offset="74%" stop-color="#96a2b8" />
-                    <stop offset="100%" stop-color="#3c4356" />
-                  </radialGradient>
-                  <linearGradient id="cyclo-chassis-grad" x1="15%" y1="0%" x2="85%" y2="100%">
-                    <stop offset="0%" stop-color="#2d3345" />
-                    <stop offset="48%" stop-color="#151924" />
-                    <stop offset="86%" stop-color="#090b11" />
-                    <stop offset="100%" stop-color="#040508" />
-                  </linearGradient>
-                  <radialGradient id="cyclo-visor-grad" cx="42%" cy="30%" r="74%">
-                    <stop offset="0%" stop-color="#212640" />
-                    <stop offset="56%" stop-color="#0d101c" />
-                    <stop offset="100%" stop-color="#04050a" />
-                  </radialGradient>
-                  <linearGradient id="cyclo-glass-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.38" />
-                    <stop offset="55%" stop-color="#22d3ee" stop-opacity="0.1" />
-                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-                  </linearGradient>
-                  <radialGradient id="psycho-iris-grad" cx="42%" cy="36%" r="65%">
-                    <stop offset="0%" stop-color="#c4f8ff" />
-                    <stop offset="30%" stop-color="#22d3ee" />
-                    <stop offset="70%" stop-color="#ff2e93" />
-                    <stop offset="100%" stop-color="#600634" />
-                  </radialGradient>
-                  <radialGradient id="cyclo-thruster-grad" cx="50%" cy="20%" r="80%">
-                    <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.94" />
-                    <stop offset="48%" stop-color="#ff2e93" stop-opacity="0.64" />
-                    <stop offset="100%" stop-color="#ff2e93" stop-opacity="0" />
-                  </radialGradient>
-                  <linearGradient id="psycho-boot-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#3f475e" />
-                    <stop offset="58%" stop-color="#151924" />
-                    <stop offset="100%" stop-color="#06070c" />
-                  </linearGradient>
-                  <clipPath id="psycho-eye-clip-l">
-                    <ellipse cx="72" cy="84" rx="13.8" ry="11.6" />
-                  </clipPath>
-                  <clipPath id="psycho-eye-clip-r">
-                    <ellipse cx="108" cy="84" rx="13.8" ry="11.6" />
-                  </clipPath>
-                </defs>
+            <!-- Flying 3D Phylo Mascot & Hero Perch -->
+            <div class="phylo-perch" id="phylo-perch" aria-hidden="true">
+              <div class="psycho-companion" id="psycho-companion" aria-hidden="true">
+                <svg class="psycho-svg" viewBox="-26 -8 232 236" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <radialGradient id="psycho-shadow-grad" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stop-color="#ff2e93" stop-opacity="0.58" />
+                      <stop offset="48%" stop-color="#22d3ee" stop-opacity="0.24" />
+                      <stop offset="76%" stop-color="#000000" stop-opacity="0.82" />
+                      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+                    </radialGradient>
+                    <radialGradient id="psycho-aura-grad" cx="50%" cy="46%" r="52%">
+                      <stop offset="0%" stop-color="#ff2e93" stop-opacity="0.28" />
+                      <stop offset="45%" stop-color="#22d3ee" stop-opacity="0.16" />
+                      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+                    </radialGradient>
+                    <linearGradient id="psycho-rim-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#22d3ee" />
+                      <stop offset="48%" stop-color="#ff2e93" />
+                      <stop offset="100%" stop-color="#ff85c2" />
+                    </linearGradient>
+                    <linearGradient id="phylo-wing-grad-l" x1="100%" y1="45%" x2="0%" y2="10%">
+                      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.72" />
+                      <stop offset="48%" stop-color="#a855f7" stop-opacity="0.55" />
+                      <stop offset="100%" stop-color="#ff2e93" stop-opacity="0.82" />
+                    </linearGradient>
+                    <linearGradient id="phylo-wing-grad-r" x1="0%" y1="45%" x2="100%" y2="10%">
+                      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.72" />
+                      <stop offset="48%" stop-color="#a855f7" stop-opacity="0.55" />
+                      <stop offset="100%" stop-color="#ff2e93" stop-opacity="0.82" />
+                    </linearGradient>
+                    <radialGradient id="cyclo-ceramic-grad" cx="34%" cy="22%" r="76%">
+                      <stop offset="0%" stop-color="#ffffff" />
+                      <stop offset="38%" stop-color="#e8eef7" />
+                      <stop offset="74%" stop-color="#96a2b8" />
+                      <stop offset="100%" stop-color="#3c4356" />
+                    </radialGradient>
+                    <linearGradient id="cyclo-chassis-grad" x1="15%" y1="0%" x2="85%" y2="100%">
+                      <stop offset="0%" stop-color="#2d3345" />
+                      <stop offset="48%" stop-color="#151924" />
+                      <stop offset="86%" stop-color="#090b11" />
+                      <stop offset="100%" stop-color="#040508" />
+                    </linearGradient>
+                    <radialGradient id="cyclo-visor-grad" cx="42%" cy="30%" r="74%">
+                      <stop offset="0%" stop-color="#212640" />
+                      <stop offset="56%" stop-color="#0d101c" />
+                      <stop offset="100%" stop-color="#04050a" />
+                    </radialGradient>
+                    <linearGradient id="cyclo-glass-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.38" />
+                      <stop offset="55%" stop-color="#22d3ee" stop-opacity="0.1" />
+                      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+                    </linearGradient>
+                    <radialGradient id="psycho-iris-grad" cx="42%" cy="36%" r="65%">
+                      <stop offset="0%" stop-color="#c4f8ff" />
+                      <stop offset="30%" stop-color="#22d3ee" />
+                      <stop offset="70%" stop-color="#ff2e93" />
+                      <stop offset="100%" stop-color="#600634" />
+                    </radialGradient>
+                    <radialGradient id="cyclo-thruster-grad" cx="50%" cy="20%" r="80%">
+                      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.94" />
+                      <stop offset="48%" stop-color="#ff2e93" stop-opacity="0.64" />
+                      <stop offset="100%" stop-color="#ff2e93" stop-opacity="0" />
+                    </radialGradient>
+                    <linearGradient id="psycho-boot-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#3f475e" />
+                      <stop offset="58%" stop-color="#151924" />
+                      <stop offset="100%" stop-color="#06070c" />
+                    </linearGradient>
+                    <clipPath id="psycho-eye-clip-l">
+                      <ellipse cx="72" cy="84" rx="13.8" ry="11.6" />
+                    </clipPath>
+                    <clipPath id="psycho-eye-clip-r">
+                      <ellipse cx="108" cy="84" rx="13.8" ry="11.6" />
+                    </clipPath>
+                  </defs>
 
-                <!-- Ambient Futuristic Rim Glow -->
-                <ellipse cx="90" cy="108" rx="76" ry="88" fill="url(#psycho-aura-grad)" />
+                  <!-- Ambient Futuristic Rim Glow -->
+                  <ellipse cx="90" cy="108" rx="82" ry="88" fill="url(#psycho-aura-grad)" />
 
-                <!-- Anti-Gravity Ground Shadow -->
-                <ellipse class="psycho-ground-shadow" cx="90" cy="208" rx="48" ry="9.5" fill="url(#psycho-shadow-grad)" />
+                  <!-- Anti-Gravity Ground Shadow -->
+                  <ellipse class="psycho-ground-shadow" cx="90" cy="208" rx="48" ry="9.5"
+                    fill="url(#psycho-shadow-grad)" />
 
-                <!-- Top-to-Bottom Floating 3D Phylo Mascot Group -->
-                <g class="psycho-float-group" id="psycho-float-group">
-                  <!-- Tilted 3D Telemetry Holo-Ring Behind Phylo -->
-                  <g class="cyclo-halo" id="cyclo-halo">
-                    <ellipse cx="90" cy="98" rx="66" ry="17" transform="rotate(-10 90 98)"
-                      stroke="url(#psycho-rim-grad)" stroke-width="1.35" stroke-opacity="0.56"
-                      stroke-dasharray="14 6 4 6" />
-                  </g>
+                  <!-- Top-to-Bottom Floating 3D Phylo Mascot Group -->
+                  <g class="psycho-float-group" id="psycho-float-group">
+                    <!-- Tilted 3D Telemetry Holo-Ring Behind Phylo -->
+                    <g class="cyclo-halo" id="cyclo-halo">
+                      <ellipse cx="90" cy="98" rx="66" ry="17" transform="rotate(-10 90 98)"
+                        stroke="url(#psycho-rim-grad)" stroke-width="1.35" stroke-opacity="0.56"
+                        stroke-dasharray="14 6 4 6" />
+                    </g>
 
-                  <!-- Anti-Gravity Plasma Thruster Glow & Sleek Mascot Hover Boots -->
-                  <g class="psycho-boots">
-                    <ellipse class="cyclo-thruster-glow" cx="73" cy="197" rx="11.5" ry="5.2" fill="url(#cyclo-thruster-grad)" />
-                    <ellipse class="cyclo-thruster-glow" cx="107" cy="197" rx="11.5" ry="5.2" fill="url(#cyclo-thruster-grad)" />
-                    <path d="M62 170h19v18c0 5-3 7-9.5 7H67c-4 0-6-2-6-6v-13c0-4 0-6 1-6z" fill="url(#psycho-boot-grad)"
-                      stroke="#5a637d" stroke-width="1.3" />
-                    <path d="M99 170h19c1 0 1 2 1 6v13c0 4-2 6-6 6h-4.5c-6.5 0-9.5-2-9.5-7v-18z" fill="url(#psycho-boot-grad)"
-                      stroke="#5a637d" stroke-width="1.3" />
-                    <path d="M62 189h19M99 189h19" stroke="url(#psycho-rim-grad)" stroke-width="2" stroke-linecap="round" />
-                    <rect x="66" y="175" width="8" height="3.2" rx="1.6" fill="rgba(255,255,255,0.44)" />
-                    <rect x="106" y="175" width="8" height="3.2" rx="1.6" fill="rgba(255,255,255,0.44)" />
-                  </g>
-
-                  <!-- Sculpted 3D Exosuit Torso, Mini Winglets & Cute Articulated Arms -->
-                  <g class="psycho-body" id="psycho-body">
-                    <!-- Mini Hover-Jetpack Winglets Behind Shoulders -->
+                    <!-- Luminous Butterfly-Inspired Holographic Flight Wings -->
                     <g class="phylo-wings" id="phylo-wings">
-                      <path d="M55 128l-15-9c-3-1-5 2-3 5l11 13" fill="url(#cyclo-chassis-grad)"
-                        stroke="#22d3ee" stroke-opacity="0.7" stroke-width="1.2" stroke-linejoin="round" />
-                      <path d="M125 128l15-9c3-1 5 2 3 5l-11 13" fill="url(#cyclo-chassis-grad)"
-                        stroke="#ff2e93" stroke-opacity="0.7" stroke-width="1.2" stroke-linejoin="round" />
-                    </g>
-
-                    <!-- Left Articulated Shoulder, Gauntlet & Cute Ceramic Mitten -->
-                    <g class="psycho-arm-l" id="psycho-arm-l">
-                      <ellipse cx="51" cy="126" rx="8.8" ry="7.8" fill="url(#cyclo-ceramic-grad)"
-                        stroke="rgba(34,211,238,0.68)" stroke-width="1.2" />
-                      <path d="M47 132c-8 8-10 19-7 29 2 5 7 7 11 5l3-14" fill="url(#cyclo-chassis-grad)"
-                        stroke="rgba(255,46,147,0.55)" stroke-width="1.3" stroke-linecap="round"
-                        stroke-linejoin="round" />
-                      <path d="M41 143l7 2" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" />
-                      <ellipse cx="43.5" cy="164" rx="6.2" ry="5.6" fill="url(#cyclo-ceramic-grad)"
-                        stroke="url(#psycho-rim-grad)" stroke-width="1.4" />
-                    </g>
-
-                    <!-- Right Articulated Shoulder, Gauntlet & Cute Ceramic Mitten -->
-                    <g class="psycho-arm-r" id="psycho-arm-r">
-                      <ellipse cx="129" cy="126" rx="8.8" ry="7.8" fill="url(#cyclo-ceramic-grad)"
-                        stroke="rgba(34,211,238,0.68)" stroke-width="1.2" />
-                      <path d="M133 132c8 8 10 19 7 29-2 5-7 7-11 5l-3-14" fill="url(#cyclo-chassis-grad)"
-                        stroke="rgba(255,46,147,0.55)" stroke-width="1.3" stroke-linecap="round"
-                        stroke-linejoin="round" />
-                      <path d="M139 143l-7 2" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" />
-                      <ellipse cx="136.5" cy="164" rx="6.2" ry="5.6" fill="url(#cyclo-ceramic-grad)"
-                        stroke="url(#psycho-rim-grad)" stroke-width="1.4" />
-                    </g>
-
-                    <!-- Main Carbon-Titanium Chassis -->
-                    <path d="M55 123c3-11 15-17 35-17s32 6 35 17l5.5 43c1 6-3.5 11-10.5 11H60c-7 0-11.5-5-10.5-11l5.5-43z"
-                      fill="url(#cyclo-chassis-grad)" stroke="rgba(255,255,255,0.22)" stroke-width="1.3" />
-
-                    <!-- Layered Pearl-Ceramic Chest Armor -->
-                    <path d="M59 124c3-7 13-11 31-11s28 4 31 11l3 26c1 6.5-5 11-13 11H69c-8 0-14-4.5-13-11l3-26z"
-                      fill="url(#cyclo-ceramic-grad)" stroke="rgba(255,255,255,0.52)" stroke-width="1.2" />
-                    <path d="M68 151h44M73 166h34" stroke="rgba(34,211,238,0.45)" stroke-width="1.3"
-                      stroke-linecap="round" />
-
-                    <!-- Sculpted Aero Collar -->
-                    <path d="M63 114l27 14 27-14" fill="none" stroke="url(#psycho-rim-grad)" stroke-width="1.9"
-                      stroke-linecap="round" stroke-linejoin="round" />
-
-                    <!-- Glowing Dual-Ring Chest Reactor Core -->
-                    <g class="cyclo-core" id="cyclo-core">
-                      <circle cx="90" cy="137" r="11" fill="#090b12" stroke="rgba(255,255,255,0.32)" stroke-width="1.2" />
-                      <circle class="cyclo-core-ring" cx="90" cy="137" r="7.8" stroke="url(#psycho-rim-grad)"
-                        stroke-width="2.2" stroke-dasharray="10 4" />
-                      <circle cx="90" cy="137" r="4.3" fill="#22d3ee" />
-                      <circle cx="88.7" cy="135.7" r="1.5" fill="#ffffff" />
-                    </g>
-                  </g>
-
-                  <!-- Futuristic 3D Rounded Mascot Helmet & Luminous OLED Visor Head -->
-                  <g class="psycho-head" id="psycho-head">
-                    <!-- Left & Right Cute Ear Pods + Glowing Orb Antennas -->
-                    <g class="cyclo-antenna-l">
-                      <rect x="31" y="69" width="10" height="25" rx="5" fill="url(#cyclo-chassis-grad)"
-                        stroke="url(#psycho-rim-grad)" stroke-width="1.3" />
-                      <path d="M35 70l-3.5-16" stroke="#22d3ee" stroke-width="2.3" stroke-linecap="round" />
-                      <circle class="cyclo-antenna-led" cx="31" cy="52" r="3.6" fill="#22d3ee" />
-                    </g>
-                    <g class="cyclo-antenna-r">
-                      <rect x="139" y="69" width="10" height="25" rx="5" fill="url(#cyclo-chassis-grad)"
-                        stroke="url(#psycho-rim-grad)" stroke-width="1.3" />
-                      <path d="M145 70l3.5-16" stroke="#ff2e93" stroke-width="2.3" stroke-linecap="round" />
-                      <circle class="cyclo-antenna-led" cx="149" cy="52" r="3.6" fill="#ff2e93" />
-                    </g>
-
-                    <!-- Sculpted 3D Pearl-Ceramic Mascot Helmet -->
-                    <path d="M38 80c0-32 21-53 52-53s52 21 52 53c0 23-14 39-35 43l-17 3-17-3C52 119 38 103 38 80z"
-                      fill="url(#cyclo-ceramic-grad)" stroke="url(#psycho-rim-grad)" stroke-width="1.6" />
-                    <!-- Top Helmet Specular Rim & Center Accent -->
-                    <path d="M52 43c12-9 24-12 38-12s26 3 38 12" stroke="#ffffff" stroke-opacity="0.64"
-                      stroke-width="2.4" stroke-linecap="round" />
-                    <path d="M90 24v13" stroke="#ff2e93" stroke-width="2.8" stroke-linecap="round" />
-
-                    <!-- Recessed Curved Smoked-Glass OLED Visor -->
-                    <path d="M46 82c0-21 16-35 44-35s44 14 44 35c0 20-15 34-44 34S46 102 46 82z"
-                      fill="url(#cyclo-visor-grad)" stroke="rgba(34,211,238,0.58)" stroke-width="1.5" />
-
-                    <!-- Glossy Glass Visor Reflection Arc -->
-                    <path d="M54 68c8-11 21-16 39-16 8 0 16 2 22 5-17 2-38 8-57 22-3-3-4-7-4-11z"
-                      fill="url(#cyclo-glass-sheen)" />
-
-                    <!-- Cute Glowing Holographic Cheek Blushes -->
-                    <g class="phylo-blush" id="phylo-blush">
-                      <ellipse cx="57" cy="96" rx="5.2" ry="2.6" fill="#ff2e93" fill-opacity="0.58" />
-                      <ellipse cx="123" cy="96" rx="5.2" ry="2.6" fill="#ff2e93" fill-opacity="0.58" />
-                    </g>
-
-                    <!-- Left Expressive 3D Optic Eye -->
-                    <g class="psycho-eye-socket" id="psycho-eye-l">
-                      <ellipse cx="72" cy="84" rx="13.8" ry="11.6" fill="#0d1424" stroke="#22d3ee" stroke-opacity="0.82"
-                        stroke-width="1.4" />
-                      <g clip-path="url(#psycho-eye-clip-l)">
-                        <g class="psycho-pupils" id="psycho-pupil-l">
-                          <circle cx="72" cy="84" r="8.6" fill="url(#psycho-iris-grad)" />
-                          <circle cx="72" cy="84" r="3.7" fill="#05060b" />
-                          <circle cx="75.3" cy="80.4" r="2.5" fill="#ffffff" />
-                          <circle cx="68.9" cy="87.2" r="1.2" fill="#8ef3ff" />
-                        </g>
-                        <rect class="psycho-lid psycho-lid-l" id="psycho-lid-l" x="56" y="70" width="32" height="28"
-                          fill="#0b0d17" />
+                      <g class="phylo-wing-l" id="phylo-wing-l">
+                        <path d="M62 126C38 98 2 84-16 102c-10 10 2 34 28 40 16 4 36 0 50-16z"
+                          fill="url(#phylo-wing-grad-l)" stroke="#67e8f9" stroke-opacity="0.88" stroke-width="1.4" />
+                        <path d="M58 134c-20 4-44 16-48 32-3 12 14 20 30 12 12-6 20-20 18-44z"
+                          fill="url(#phylo-wing-grad-l)" fill-opacity="0.72" stroke="#ff7ac3" stroke-opacity="0.85"
+                          stroke-width="1.2" />
+                        <path d="M56 126C36 112 14 106-4 112M54 134c-16 6-30 16-36 28" stroke="#ffffff"
+                          stroke-opacity="0.55" stroke-width="1.1" stroke-linecap="round" />
+                        <circle cx="-11" cy="106" r="2.6" fill="#67e8f9" />
+                      </g>
+                      <g class="phylo-wing-r" id="phylo-wing-r">
+                        <path d="M118 126c24-28 60-42 78-24 10 10-2 34-28 40-16 4-36 0-50-16z"
+                          fill="url(#phylo-wing-grad-r)" stroke="#67e8f9" stroke-opacity="0.88" stroke-width="1.4" />
+                        <path d="M122 134c20 4 44 16 48 32 3 12-14 20-30 12-12-6-20-20-18-44z"
+                          fill="url(#phylo-wing-grad-r)" fill-opacity="0.72" stroke="#ff7ac3" stroke-opacity="0.85"
+                          stroke-width="1.2" />
+                        <path d="M124 126c20-14 42-20 60-14M126 134c16 6 30 16 36 28" stroke="#ffffff"
+                          stroke-opacity="0.55" stroke-width="1.1" stroke-linecap="round" />
+                        <circle cx="191" cy="106" r="2.6" fill="#ff7ac3" />
                       </g>
                     </g>
 
-                    <!-- Right Expressive 3D Optic Eye -->
-                    <g class="psycho-eye-socket" id="psycho-eye-r">
-                      <ellipse cx="108" cy="84" rx="13.8" ry="11.6" fill="#0d1424" stroke="#22d3ee" stroke-opacity="0.82"
-                        stroke-width="1.4" />
-                      <g clip-path="url(#psycho-eye-clip-r)">
-                        <g class="psycho-pupils" id="psycho-pupil-r">
-                          <circle cx="108" cy="84" r="8.6" fill="url(#psycho-iris-grad)" />
-                          <circle cx="108" cy="84" r="3.7" fill="#05060b" />
-                          <circle cx="111.3" cy="80.4" r="2.5" fill="#ffffff" />
-                          <circle cx="104.9" cy="87.2" r="1.2" fill="#8ef3ff" />
-                        </g>
-                        <rect class="psycho-lid psycho-lid-r" id="psycho-lid-r" x="92" y="70" width="32" height="28"
-                          fill="#0b0d17" />
-                      </g>
-                    </g>
-
-                    <!-- Cute Arched Neon Holographic Brows -->
-                    <g class="psycho-brows" id="psycho-brows">
-                      <path class="psycho-brow-l" id="psycho-brow-l" d="M59 68c5.5-3.2 14.5-2.2 21 1.5" stroke="#22d3ee"
-                        stroke-width="2.6" stroke-linecap="round" />
-                      <path class="psycho-brow-r" id="psycho-brow-r" d="M100 69.5c6.5-3.7 15.5-4.7 21-1.5" stroke="#22d3ee"
-                        stroke-width="2.6" stroke-linecap="round" />
-                    </g>
-
-                    <!-- Luminous Cute Visor Expression Mouth -->
-                    <g class="psycho-mouth" id="psycho-mouth">
-                      <path d="M77 101c7 6 19 6 26-2.5" stroke="url(#psycho-rim-grad)" stroke-width="2.8"
+                    <!-- Anti-Gravity Plasma Thruster Glow & Sleek Mascot Hover Boots -->
+                    <g class="psycho-boots">
+                      <ellipse class="cyclo-thruster-glow" cx="73" cy="197" rx="11.5" ry="5.2"
+                        fill="url(#cyclo-thruster-grad)" />
+                      <ellipse class="cyclo-thruster-glow" cx="107" cy="197" rx="11.5" ry="5.2"
+                        fill="url(#cyclo-thruster-grad)" />
+                      <path d="M62 170h19v18c0 5-3 7-9.5 7H67c-4 0-6-2-6-6v-13c0-4 0-6 1-6z"
+                        fill="url(#psycho-boot-grad)" stroke="#5a637d" stroke-width="1.3" />
+                      <path d="M99 170h19c1 0 1 2 1 6v13c0 4-2 6-6 6h-4.5c-6.5 0-9.5-2-9.5-7v-18z"
+                        fill="url(#psycho-boot-grad)" stroke="#5a637d" stroke-width="1.3" />
+                      <path d="M62 189h19M99 189h19" stroke="url(#psycho-rim-grad)" stroke-width="2"
                         stroke-linecap="round" />
+                      <rect x="66" y="175" width="8" height="3.2" rx="1.6" fill="rgba(255,255,255,0.44)" />
+                      <rect x="106" y="175" width="8" height="3.2" rx="1.6" fill="rgba(255,255,255,0.44)" />
+                    </g>
+
+                    <!-- Sculpted 3D Exosuit Torso & Cute Articulated Arms -->
+                    <g class="psycho-body" id="psycho-body">
+                      <!-- Left Articulated Shoulder, Gauntlet & Cute Ceramic Mitten -->
+                      <g class="psycho-arm-l" id="psycho-arm-l">
+                        <ellipse cx="51" cy="126" rx="8.8" ry="7.8" fill="url(#cyclo-ceramic-grad)"
+                          stroke="rgba(34,211,238,0.68)" stroke-width="1.2" />
+                        <path d="M47 132c-8 8-10 19-7 29 2 5 7 7 11 5l3-14" fill="url(#cyclo-chassis-grad)"
+                          stroke="rgba(255,46,147,0.55)" stroke-width="1.3" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                        <path d="M41 143l7 2" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" />
+                        <ellipse cx="43.5" cy="164" rx="6.2" ry="5.6" fill="url(#cyclo-ceramic-grad)"
+                          stroke="url(#psycho-rim-grad)" stroke-width="1.4" />
+                      </g>
+
+                      <!-- Right Articulated Shoulder, Gauntlet & Cute Ceramic Mitten -->
+                      <g class="psycho-arm-r" id="psycho-arm-r">
+                        <ellipse cx="129" cy="126" rx="8.8" ry="7.8" fill="url(#cyclo-ceramic-grad)"
+                          stroke="rgba(34,211,238,0.68)" stroke-width="1.2" />
+                        <path d="M133 132c8 8 10 19 7 29-2 5-7 7-11 5l-3-14" fill="url(#cyclo-chassis-grad)"
+                          stroke="rgba(255,46,147,0.55)" stroke-width="1.3" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                        <path d="M139 143l-7 2" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" />
+                        <ellipse cx="136.5" cy="164" rx="6.2" ry="5.6" fill="url(#cyclo-ceramic-grad)"
+                          stroke="url(#psycho-rim-grad)" stroke-width="1.4" />
+                      </g>
+
+                      <!-- Main Carbon-Titanium Chassis -->
+                      <path
+                        d="M55 123c3-11 15-17 35-17s32 6 35 17l5.5 43c1 6-3.5 11-10.5 11H60c-7 0-11.5-5-10.5-11l5.5-43z"
+                        fill="url(#cyclo-chassis-grad)" stroke="rgba(255,255,255,0.22)" stroke-width="1.3" />
+
+                      <!-- Layered Pearl-Ceramic Chest Armor -->
+                      <path d="M59 124c3-7 13-11 31-11s28 4 31 11l3 26c1 6.5-5 11-13 11H69c-8 0-14-4.5-13-11l3-26z"
+                        fill="url(#cyclo-ceramic-grad)" stroke="rgba(255,255,255,0.52)" stroke-width="1.2" />
+                      <path d="M68 151h44M73 166h34" stroke="rgba(34,211,238,0.45)" stroke-width="1.3"
+                        stroke-linecap="round" />
+
+                      <!-- Sculpted Aero Collar -->
+                      <path d="M63 114l27 14 27-14" fill="none" stroke="url(#psycho-rim-grad)" stroke-width="1.9"
+                        stroke-linecap="round" stroke-linejoin="round" />
+
+                      <!-- Glowing Dual-Ring Chest Reactor Core -->
+                      <g class="cyclo-core" id="cyclo-core">
+                        <circle cx="90" cy="137" r="11" fill="#090b12" stroke="rgba(255,255,255,0.32)"
+                          stroke-width="1.2" />
+                        <circle class="cyclo-core-ring" cx="90" cy="137" r="7.8" stroke="url(#psycho-rim-grad)"
+                          stroke-width="2.2" stroke-dasharray="10 4" />
+                        <circle cx="90" cy="137" r="4.3" fill="#22d3ee" />
+                        <circle cx="88.7" cy="135.7" r="1.5" fill="#ffffff" />
+                      </g>
+                    </g>
+
+                    <!-- Futuristic 3D Rounded Mascot Helmet & Luminous OLED Visor Head -->
+                    <g class="psycho-head" id="psycho-head">
+                      <!-- Left & Right Cute Ear Pods + Glowing Orb Antennas -->
+                      <g class="cyclo-antenna-l">
+                        <rect x="31" y="69" width="10" height="25" rx="5" fill="url(#cyclo-chassis-grad)"
+                          stroke="url(#psycho-rim-grad)" stroke-width="1.3" />
+                        <path d="M35 70l-3.5-16" stroke="#22d3ee" stroke-width="2.3" stroke-linecap="round" />
+                        <circle class="cyclo-antenna-led" cx="31" cy="52" r="3.6" fill="#22d3ee" />
+                      </g>
+                      <g class="cyclo-antenna-r">
+                        <rect x="139" y="69" width="10" height="25" rx="5" fill="url(#cyclo-chassis-grad)"
+                          stroke="url(#psycho-rim-grad)" stroke-width="1.3" />
+                        <path d="M145 70l3.5-16" stroke="#ff2e93" stroke-width="2.3" stroke-linecap="round" />
+                        <circle class="cyclo-antenna-led" cx="149" cy="52" r="3.6" fill="#ff2e93" />
+                      </g>
+
+                      <!-- Sculpted 3D Pearl-Ceramic Mascot Helmet -->
+                      <path d="M38 80c0-32 21-53 52-53s52 21 52 53c0 23-14 39-35 43l-17 3-17-3C52 119 38 103 38 80z"
+                        fill="url(#cyclo-ceramic-grad)" stroke="url(#psycho-rim-grad)" stroke-width="1.6" />
+                      <!-- Top Helmet Specular Rim & Center Accent -->
+                      <path d="M52 43c12-9 24-12 38-12s26 3 38 12" stroke="#ffffff" stroke-opacity="0.64"
+                        stroke-width="2.4" stroke-linecap="round" />
+                      <path d="M90 24v13" stroke="#ff2e93" stroke-width="2.8" stroke-linecap="round" />
+
+                      <!-- Recessed Curved Smoked-Glass OLED Visor -->
+                      <path d="M46 82c0-21 16-35 44-35s44 14 44 35c0 20-15 34-44 34S46 102 46 82z"
+                        fill="url(#cyclo-visor-grad)" stroke="rgba(34,211,238,0.58)" stroke-width="1.5" />
+
+                      <!-- Glossy Glass Visor Reflection Arc -->
+                      <path d="M54 68c8-11 21-16 39-16 8 0 16 2 22 5-17 2-38 8-57 22-3-3-4-7-4-11z"
+                        fill="url(#cyclo-glass-sheen)" />
+
+                      <!-- Cute Glowing Holographic Cheek Blushes -->
+                      <g class="phylo-blush" id="phylo-blush">
+                        <ellipse cx="57" cy="96" rx="5.2" ry="2.6" fill="#ff2e93" fill-opacity="0.58" />
+                        <ellipse cx="123" cy="96" rx="5.2" ry="2.6" fill="#ff2e93" fill-opacity="0.58" />
+                      </g>
+
+                      <!-- Left Expressive 3D Optic Eye -->
+                      <g class="psycho-eye-socket" id="psycho-eye-l">
+                        <ellipse cx="72" cy="84" rx="13.8" ry="11.6" fill="#0d1424" stroke="#22d3ee"
+                          stroke-opacity="0.82" stroke-width="1.4" />
+                        <g clip-path="url(#psycho-eye-clip-l)">
+                          <g class="psycho-pupils" id="psycho-pupil-l">
+                            <circle cx="72" cy="84" r="8.6" fill="url(#psycho-iris-grad)" />
+                            <circle cx="72" cy="84" r="3.7" fill="#05060b" />
+                            <circle cx="75.3" cy="80.4" r="2.5" fill="#ffffff" />
+                            <circle cx="68.9" cy="87.2" r="1.2" fill="#8ef3ff" />
+                          </g>
+                          <rect class="psycho-lid psycho-lid-l" id="psycho-lid-l" x="56" y="70" width="32" height="28"
+                            fill="#0b0d17" />
+                        </g>
+                      </g>
+
+                      <!-- Right Expressive 3D Optic Eye -->
+                      <g class="psycho-eye-socket" id="psycho-eye-r">
+                        <ellipse cx="108" cy="84" rx="13.8" ry="11.6" fill="#0d1424" stroke="#22d3ee"
+                          stroke-opacity="0.82" stroke-width="1.4" />
+                        <g clip-path="url(#psycho-eye-clip-r)">
+                          <g class="psycho-pupils" id="psycho-pupil-r">
+                            <circle cx="108" cy="84" r="8.6" fill="url(#psycho-iris-grad)" />
+                            <circle cx="108" cy="84" r="3.7" fill="#05060b" />
+                            <circle cx="111.3" cy="80.4" r="2.5" fill="#ffffff" />
+                            <circle cx="104.9" cy="87.2" r="1.2" fill="#8ef3ff" />
+                          </g>
+                          <rect class="psycho-lid psycho-lid-r" id="psycho-lid-r" x="92" y="70" width="32" height="28"
+                            fill="#0b0d17" />
+                        </g>
+                      </g>
+
+                      <!-- Cute Arched Neon Holographic Brows -->
+                      <g class="psycho-brows" id="psycho-brows">
+                        <path class="psycho-brow-l" id="psycho-brow-l" d="M59 68c5.5-3.2 14.5-2.2 21 1.5"
+                          stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round" />
+                        <path class="psycho-brow-r" id="psycho-brow-r" d="M100 69.5c6.5-3.7 15.5-4.7 21-1.5"
+                          stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round" />
+                      </g>
+
+                      <!-- Luminous Cute Visor Expression Mouth -->
+                      <g class="psycho-mouth" id="psycho-mouth">
+                        <path d="M77 101c7 6 19 6 26-2.5" stroke="url(#psycho-rim-grad)" stroke-width="2.8"
+                          stroke-linecap="round" />
+                      </g>
                     </g>
                   </g>
-                </g>
-              </svg>
+                </svg>
+              </div>
             </div>
           </div>
 
@@ -1016,7 +1051,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-  <script src="js/main.js?v=20261130f"></script>
+  <script src="js/main.js?v=20261130g"></script>
 </body>
 
 </html>
