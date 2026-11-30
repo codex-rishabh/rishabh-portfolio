@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initContactForm();
   initSendEmailForm();
   initPinkCursorTrail();
+  initPsychoCharacter();
 });
 
 /* --------------------------------------------------------------------------
@@ -839,64 +840,209 @@ function initSendEmailForm() {
 }
 
 /* --------------------------------------------------------------------------
-   8. Subtle Pink Neon Cursor Trail & Click Ripple (Desktop Fine Pointer)
+   8. Multicolor Neon Cursor & Mobile Touch Pointer Trail Animation
    -------------------------------------------------------------------------- */
 function initPinkCursorTrail() {
   const canvas = document.getElementById("cursor-trail");
-  const isFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if (!isFinePointer || prefersReducedMotion) {
-    if (canvas) canvas.style.display = "none";
+  if (!canvas) {
     return;
   }
 
-  const ctx = canvas ? canvas.getContext("2d") : null;
-  const maxAgeMs = 300;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    canvas.style.display = "none";
+    return;
+  }
+
+  const maxAgeMs = 420;
+  const maxTouchAgeMs = 560;
+  const particleMaxAgeMs = 500;
+  const maxParticles = prefersReducedMotion ? 0 : 36;
   const points = [];
+  const particles = [];
+
   let width = 0;
   let height = 0;
   let targetX = -100;
   let targetY = -100;
   let headX = -100;
   let headY = -100;
-  let hasPointer = false;
+  let hue = 328;
+  let hasMousePointer = false;
+  let isTouchActive = false;
+  let isTouchHeld = false;
+  let physicalTouchDown = false;
+  let isScrollTracking = false;
+  let holdStrength = 0;
+  let inputMode = "mouse";
+  let activeTouchPointerId = null;
+  let activeTouchId = null;
+  let lastTouchAt = 0;
+  let lastMouseAt = 0;
+  let lastHoldParticleAt = 0;
+  let lastFrameAt = performance.now();
+  let lastScrollX = window.scrollX || window.pageXOffset || 0;
+  let lastScrollY = window.scrollY || window.pageYOffset || 0;
   let rafId = 0;
 
   function resizeCanvas() {
-    if (!canvas || !ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
+    const rect = canvas.getBoundingClientRect();
+    const isCoarse = window.matchMedia("(pointer: coarse)").matches;
+    const dpr = isCoarse
+      ? Math.min(window.devicePixelRatio || 1, 1.5)
+      : Math.min(window.devicePixelRatio || 1, 2);
+    width = rect.width > 0 ? rect.width : window.innerWidth;
+    height = rect.height > 0 ? rect.height : window.innerHeight;
+    canvas.width = Math.max(1, Math.floor(width * dpr));
+    canvas.height = Math.max(1, Math.floor(height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function renderTrail(now) {
-    if (!ctx) {
-      rafId = 0;
+  function spawnRipple(x, y, rippleHue, isTouch = false) {
+    const ripple = document.createElement("span");
+    const h = rippleHue.toFixed(1);
+    ripple.className = "cursor-ripple";
+    ripple.style.left = `${x}px`;
+    ripple.style.top = `${y}px`;
+    if (isTouch) {
+      ripple.style.width = "20px";
+      ripple.style.height = "20px";
+      ripple.style.borderWidth = "3px";
+    }
+    ripple.style.borderColor = `hsla(${h}, 100%, ${isTouch ? "48%" : "52%"}, 0.96)`;
+    ripple.style.boxShadow = `0 0 ${isTouch ? "24px" : "18px"} hsla(${h}, 100%, 48%, 0.84)`;
+    document.body.appendChild(ripple);
+
+    const cleanup = () => ripple.remove();
+    ripple.addEventListener("animationend", cleanup, { once: true });
+    window.setTimeout(cleanup, 420);
+  }
+
+  function spawnTouchParticles(x, y, baseHue, count, now) {
+    if (maxParticles <= 0) return;
+    for (let i = 0; i < count; i++) {
+      if (particles.length >= maxParticles) {
+        particles.shift();
+      }
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.45 + Math.random() * 1.55;
+      particles.push({
+        x: x + (Math.random() - 0.5) * 8,
+        y: y + (Math.random() - 0.5) * 8,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 0.16,
+        radius: 2.6 + Math.random() * 3.6,
+        hue: (baseHue + (Math.random() - 0.5) * 48 + 360) % 360,
+        born: now
+      });
+    }
+  }
+
+  function pushTouchSample(x, y, now, breakBefore = false) {
+    const dx = x - headX;
+    const dy = y - headY;
+    const dist = Math.hypot(dx, dy);
+
+    targetX = x;
+    targetY = y;
+
+    if (breakBefore) {
+      headX = x;
+      headY = y;
+      points.push({ x: headX, y: headY, t: now, hue, touch: true, breakBefore: true });
+      if (points.length > 52) points.shift();
       return;
     }
 
-    if (hasPointer) {
+    if (dist >= 1.5) {
+      headX += dx * 0.72;
+      headY += dy * 0.72;
+      hue = (hue + Math.min(22, Math.max(4.6, dist * 0.48))) % 360;
+      const last = points[points.length - 1];
+      if (!last || last.breakBefore || Math.hypot(headX - last.x, headY - last.y) >= 2.2) {
+        points.push({ x: headX, y: headY, t: now, hue, touch: true, breakBefore: false });
+        if (points.length > 52) points.shift();
+        if (dist >= 4) {
+          spawnTouchParticles(headX, headY, hue, dist > 20 ? 2 : 1, now);
+        }
+      }
+    }
+  }
+
+  function renderTrail(now) {
+    const rect = canvas.getBoundingClientRect();
+    const curW = rect.width > 0 ? rect.width : window.innerWidth;
+    const curH = rect.height > 0 ? rect.height : window.innerHeight;
+    if (Math.abs(curW - width) > 1 || Math.abs(curH - height) > 1) {
+      resizeCanvas();
+    }
+
+    const dt = Math.min(48, Math.max(8, now - lastFrameAt));
+    lastFrameAt = now;
+
+    if (inputMode === "mouse" && hasMousePointer) {
       const dx = targetX - headX;
       const dy = targetY - headY;
       const dist = Math.hypot(dx, dy);
 
-      if (dist >= 0.6) {
-        headX += dx * 0.45;
-        headY += dy * 0.45;
+      if (dist >= 0.5) {
+        headX += dx * 0.52;
+        headY += dy * 0.52;
+        hue = (hue + Math.min(14, Math.max(3.2, dist * 0.36))) % 360;
         const last = points[points.length - 1];
-        if (!last || Math.hypot(headX - last.x, headY - last.y) >= 1.5) {
-          points.push({ x: headX, y: headY, t: now });
-          if (points.length > 32) points.shift();
+        if (!last || last.breakBefore || Math.hypot(headX - last.x, headY - last.y) >= 1.4) {
+          points.push({ x: headX, y: headY, t: now, hue, touch: false, breakBefore: false });
+          if (points.length > 46) points.shift();
         }
+      }
+    } else if (inputMode === "touch" && (isTouchActive || isScrollTracking)) {
+      const dx = targetX - headX;
+      const dy = targetY - headY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist >= 0.8) {
+        headX += dx * 0.68;
+        headY += dy * 0.68;
+        hue = (hue + Math.min(20, Math.max(4.4, dist * 0.46))) % 360;
+        const last = points[points.length - 1];
+        if (!last || last.breakBefore || Math.hypot(headX - last.x, headY - last.y) >= 2.2) {
+          points.push({ x: headX, y: headY, t: now, hue, touch: true, breakBefore: false });
+          if (points.length > 52) points.shift();
+          if (dist >= 5) {
+            spawnTouchParticles(headX, headY, hue, 1, now);
+          }
+        }
+      } else if (isTouchHeld) {
+        // Subtle pulsing color-shifting glow while finger stays in one place
+        hue = (hue + dt * 0.12) % 360;
+        if (now - lastHoldParticleAt >= 90) {
+          lastHoldParticleAt = now;
+          spawnTouchParticles(headX, headY, hue, 1, now);
+        }
+      }
+
+      if (isScrollTracking && !isTouchActive && now - lastTouchAt > 650) {
+        isScrollTracking = false;
       }
     }
 
-    while (points.length > 0 && now - points[0].t > maxAgeMs) {
+    if (inputMode === "touch" && (isTouchHeld || isTouchActive)) {
+      holdStrength += (1 - holdStrength) * 0.22;
+    } else {
+      holdStrength *= 0.86;
+      if (holdStrength < 0.02) holdStrength = 0;
+    }
+
+    while (points.length > 0 && now - points[0].t > (points[0].touch ? maxTouchAgeMs : maxAgeMs)) {
       points.shift();
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      if (now - particles[i].born > particleMaxAgeMs) {
+        particles.splice(i, 1);
+      }
     }
 
     ctx.clearRect(0, 0, width, height);
@@ -908,100 +1054,568 @@ function initPinkCursorTrail() {
       for (let i = 1; i < points.length; i++) {
         const p0 = points[i - 1];
         const p1 = points[i];
-        const next = points[i + 1] || p1;
+        if (p1.breakBefore) continue;
+
+        const next = points[i + 1] && !points[i + 1].breakBefore ? points[i + 1] : p1;
         const midX = (p1.x + next.x) * 0.5;
         const midY = (p1.y + next.y) * 0.5;
-        const prevMidX = i === 1 ? p0.x : (p0.x + p1.x) * 0.5;
-        const prevMidY = i === 1 ? p0.y : (p0.y + p1.y) * 0.5;
+        const prevMidX = i === 1 || p0.breakBefore ? p0.x : (p0.x + p1.x) * 0.5;
+        const prevMidY = i === 1 || p0.breakBefore ? p0.y : (p0.y + p1.y) * 0.5;
 
-        const life = Math.max(0, 1 - (now - p1.t) / maxAgeMs);
+        const ageLimit = p1.touch ? maxTouchAgeMs : maxAgeMs;
+        const life = Math.max(0, 1 - (now - p1.t) / ageLimit);
         const progress = i / (points.length - 1);
-        const alpha = Math.pow(life, 1.5) * (0.12 + 0.65 * progress);
-        const lineWidth = 0.5 + 1.8 * progress * life;
+        const alpha = Math.pow(life, 1.2) * (0.3 + 0.7 * progress);
+        const pointHue = p1.hue.toFixed(1);
+        const innerHue = ((p1.hue + 28) % 360).toFixed(1);
 
+        if (p1.touch) {
+          const touchWidth = 5.0 + 9.6 * progress * life;
+
+          ctx.beginPath();
+          ctx.moveTo(prevMidX, prevMidY);
+          ctx.quadraticCurveTo(p1.x, p1.y, midX, midY);
+          ctx.strokeStyle = `hsla(${pointHue}, 100%, 40%, ${(alpha * 0.38).toFixed(3)})`;
+          ctx.lineWidth = touchWidth * 1.9;
+          ctx.stroke();
+
+          ctx.strokeStyle = `hsla(${pointHue}, 100%, 44%, ${Math.min(0.98, alpha).toFixed(3)})`;
+          ctx.lineWidth = touchWidth;
+          ctx.stroke();
+
+          ctx.strokeStyle = `hsla(${innerHue}, 100%, 54%, ${(alpha * 0.9).toFixed(3)})`;
+          ctx.lineWidth = Math.max(2.2, touchWidth * 0.48);
+          ctx.stroke();
+        } else {
+          const lineWidth = 2.8 + 6.4 * progress * life;
+
+          ctx.beginPath();
+          ctx.moveTo(prevMidX, prevMidY);
+          ctx.quadraticCurveTo(p1.x, p1.y, midX, midY);
+          ctx.strokeStyle = `hsla(${pointHue}, 100%, 46%, ${Math.min(0.96, alpha).toFixed(3)})`;
+          ctx.lineWidth = lineWidth;
+          ctx.shadowColor = `hsla(${pointHue}, 100%, 48%, 0.92)`;
+          ctx.shadowBlur = 18;
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = `hsla(${((p1.hue + 14) % 360).toFixed(1)}, 100%, 58%, ${(alpha * 0.84).toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.5, lineWidth * 0.5);
+          ctx.stroke();
+        }
+      }
+
+      const tip = points[points.length - 1];
+      const tipAgeLimit = tip.touch ? maxTouchAgeMs : maxAgeMs;
+      const tipLife = Math.max(0, 1 - (now - tip.t) / tipAgeLimit);
+      if (tipLife > 0.05 && !(tip.touch && isTouchHeld)) {
+        const tipHue = tip.hue.toFixed(1);
+        const tipRadius = tip.touch ? 6.8 * tipLife + 2.0 : 4.2 * tipLife + 1.2;
+        if (tip.touch) {
+          ctx.beginPath();
+          ctx.arc(tip.x, tip.y, tipRadius * 1.95, 0, Math.PI * 2);
+          ctx.fillStyle = `hsla(${tipHue}, 100%, 42%, ${(0.32 * tipLife).toFixed(3)})`;
+          ctx.fill();
+        } else {
+          ctx.shadowColor = `hsla(${tipHue}, 100%, 50%, 0.95)`;
+          ctx.shadowBlur = 16;
+        }
         ctx.beginPath();
-        ctx.moveTo(prevMidX, prevMidY);
-        ctx.quadraticCurveTo(p1.x, p1.y, midX, midY);
-        ctx.strokeStyle = `rgba(255, 46, 147, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = lineWidth;
-        ctx.shadowColor = "rgba(255, 46, 147, 0.8)";
-        ctx.shadowBlur = 9;
-        ctx.stroke();
-
+        ctx.arc(tip.x, tip.y, tipRadius, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${tipHue}, 100%, ${tip.touch ? "50%" : "54%"}, ${(0.92 * tipLife).toFixed(3)})`;
+        ctx.fill();
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = `rgba(255, 210, 234, ${(alpha * 0.65).toFixed(3)})`;
-        ctx.lineWidth = Math.max(0.4, lineWidth * 0.42);
-        ctx.stroke();
       }
     }
 
-    const settled = !hasPointer || Math.hypot(targetX - headX, targetY - headY) < 0.6;
-    if (points.length > 1 || !settled) {
+    // Immediate & pulsing multicolor glow under finger (pointerdown + stationary hold + smooth pointerup fade)
+    if (holdStrength > 0.02 && headX > -50 && headY > -50) {
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0072);
+      const hOuter = hue.toFixed(1);
+      const hMid = ((hue + 28) % 360).toFixed(1);
+      const hCore = ((hue + 54) % 360).toFixed(1);
+
+      ctx.beginPath();
+      ctx.arc(headX, headY, 18 + pulse * 11, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${hOuter}, 100%, 40%, ${(0.28 * holdStrength).toFixed(3)})`;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(headX, headY, 10.5 + pulse * 5, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${hMid}, 100%, 46%, ${(0.48 * holdStrength).toFixed(3)})`;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(headX, headY, 5.2 + pulse * 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${hCore}, 100%, 54%, ${(0.95 * holdStrength).toFixed(3)})`;
+      ctx.fill();
+    }
+
+    // Glowing touch particles
+    for (let i = 0; i < particles.length; i++) {
+      const pt = particles[i];
+      const life = Math.max(0, 1 - (now - pt.born) / particleMaxAgeMs);
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+
+      const pHue = pt.hue.toFixed(1);
+      const r = pt.radius * (0.45 + 0.55 * life);
+
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, r * 2.1, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${pHue}, 100%, 40%, ${(0.32 * life).toFixed(3)})`;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${pHue}, 100%, 52%, ${(0.94 * life).toFixed(3)})`;
+      ctx.fill();
+    }
+
+    const activeMouse = inputMode === "mouse" && hasMousePointer && Math.hypot(targetX - headX, targetY - headY) >= 0.5;
+    if (points.length > 1 || particles.length > 0 || isTouchActive || isTouchHeld || holdStrength > 0.02 || activeMouse) {
       rafId = window.requestAnimationFrame(renderTrail);
     } else {
       points.length = 0;
+      particles.length = 0;
       ctx.clearRect(0, 0, width, height);
       rafId = 0;
     }
   }
 
   function scheduleTrail() {
-    if (!rafId && ctx) {
+    if (!rafId) {
+      lastFrameAt = performance.now();
       rafId = window.requestAnimationFrame(renderTrail);
     }
   }
 
-  window.addEventListener(
+  // Unified Pointer Events: handles both Desktop Mouse/Pen AND Mobile Finger Touch
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      const now = performance.now();
+
+      if (event.pointerType === "touch") {
+        inputMode = "touch";
+        activeTouchPointerId = event.pointerId;
+        isTouchActive = true;
+        isTouchHeld = true;
+        isScrollTracking = false;
+        holdStrength = 0.85;
+        lastTouchAt = now;
+        lastHoldParticleAt = now;
+        hue = (hue + 67) % 360;
+
+        pushTouchSample(event.clientX, event.clientY, now, true);
+        spawnTouchParticles(event.clientX, event.clientY, hue, 8, now);
+        spawnRipple(event.clientX, event.clientY, hue, true);
+        renderTrail(now);
+        scheduleTrail();
+        return;
+      }
+
+      if (event.button !== 0) return;
+      inputMode = "mouse";
+      isTouchActive = false;
+      isTouchHeld = false;
+      lastMouseAt = now;
+      spawnRipple(event.clientX, event.clientY, hue, false);
+    },
+    { passive: true, capture: true }
+  );
+
+  document.addEventListener(
     "pointermove",
     (event) => {
-      if (event.pointerType && event.pointerType !== "mouse") return;
+      const now = performance.now();
 
+      if (event.pointerType === "touch") {
+        if (activeTouchPointerId !== null && event.pointerId !== activeTouchPointerId) return;
+
+        inputMode = "touch";
+        activeTouchPointerId = event.pointerId;
+        isTouchActive = true;
+        isTouchHeld = true;
+        isScrollTracking = false;
+        lastTouchAt = now;
+
+        const samples =
+          typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : null;
+        if (samples && samples.length > 0) {
+          for (let i = 0; i < samples.length; i++) {
+            pushTouchSample(samples[i].clientX, samples[i].clientY, now, false);
+          }
+        } else {
+          pushTouchSample(event.clientX, event.clientY, now, false);
+        }
+
+        scheduleTrail();
+        return;
+      }
+
+      inputMode = "mouse";
+      isTouchActive = false;
+      isTouchHeld = false;
+      lastMouseAt = now;
       targetX = event.clientX;
       targetY = event.clientY;
 
-      if (!hasPointer) {
+      if (!hasMousePointer) {
         headX = targetX;
         headY = targetY;
-        hasPointer = true;
-        points.push({ x: headX, y: headY, t: performance.now() });
+        hasMousePointer = true;
+        hue = (hue + 38) % 360;
+        points.push({ x: headX, y: headY, t: now, hue, touch: false, breakBefore: true });
       }
 
       scheduleTrail();
+    },
+    { passive: true, capture: true }
+  );
+
+  const handleTouchPointerEnd = (event) => {
+    if (event.pointerType !== "touch") return;
+    if (activeTouchPointerId !== null && event.pointerId !== activeTouchPointerId) return;
+
+    const now = performance.now();
+    activeTouchPointerId = null;
+    lastTouchAt = now;
+
+    if (event.type === "pointercancel") {
+      // Android Chrome fires pointercancel when native scrolling or long-press starts;
+      // keep hold/scroll continuity active until physical touch ends.
+      isScrollTracking = true;
+      if (!physicalTouchDown) {
+        isTouchActive = false;
+        isTouchHeld = false;
+      }
+    } else {
+      physicalTouchDown = false;
+      isTouchActive = false;
+      isTouchHeld = false;
+      isScrollTracking = false;
+    }
+    scheduleTrail();
+  };
+
+  document.addEventListener("pointerup", handleTouchPointerEnd, { passive: true, capture: true });
+  document.addEventListener("pointercancel", handleTouchPointerEnd, { passive: true, capture: true });
+
+  // Passive Touch/Scroll Continuity Bridge for Android Chrome & iOS Safari:
+  // Tracks physical touch presence across long-press pointercancel and native vertical scrolling.
+  document.addEventListener(
+    "touchstart",
+    (event) => {
+      if (!event.touches || event.touches.length === 0) return;
+      const touch = event.changedTouches?.[0] || event.touches[0];
+      activeTouchId = touch.identifier;
+      physicalTouchDown = true;
+      inputMode = "touch";
+      lastTouchAt = performance.now();
+      if (!isTouchActive) {
+        isTouchActive = true;
+        isTouchHeld = true;
+        holdStrength = Math.max(holdStrength, 0.85);
+        pushTouchSample(touch.clientX, touch.clientY, lastTouchAt, true);
+        scheduleTrail();
+      }
+    },
+    { passive: true, capture: true }
+  );
+
+  document.addEventListener(
+    "touchmove",
+    (event) => {
+      if (!event.touches || event.touches.length === 0) return;
+      let touch = null;
+      for (let i = 0; i < event.touches.length; i++) {
+        if (event.touches[i].identifier === activeTouchId) {
+          touch = event.touches[i];
+          break;
+        }
+      }
+      if (!touch) {
+        touch = event.touches[0];
+        activeTouchId = touch.identifier;
+      }
+
+      const now = performance.now();
+      inputMode = "touch";
+      physicalTouchDown = true;
+      isTouchActive = true;
+      isTouchHeld = true;
+      lastTouchAt = now;
+      pushTouchSample(touch.clientX, touch.clientY, now, false);
+      scheduleTrail();
+    },
+    { passive: true, capture: true }
+  );
+
+  const endTouchFallback = (event) => {
+    if (event.touches && event.touches.length > 0) {
+      const remaining = event.touches[0];
+      activeTouchId = remaining.identifier;
+      physicalTouchDown = true;
+      targetX = remaining.clientX;
+      targetY = remaining.clientY;
+      return;
+    }
+    activeTouchId = null;
+    physicalTouchDown = false;
+    isTouchActive = false;
+    isTouchHeld = false;
+    lastTouchAt = performance.now();
+    if (event.type === "touchend") {
+      isScrollTracking = false;
+    }
+  };
+
+  document.addEventListener("touchend", endTouchFallback, { passive: true, capture: true });
+  document.addEventListener("touchcancel", (event) => {
+    // Only mark scroll-tracking; keep ribbon fading naturally rather than abrupt stop
+    if (!event.touches || event.touches.length === 0) {
+      activeTouchId = null;
+      physicalTouchDown = false;
+      isTouchActive = false;
+      isTouchHeld = false;
+      isScrollTracking = true;
+      lastTouchAt = performance.now();
+    }
+  }, { passive: true, capture: true });
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      const curScrollX = window.scrollX || window.pageXOffset || 0;
+      const curScrollY = window.scrollY || window.pageYOffset || 0;
+      const dxScroll = curScrollX - lastScrollX;
+      const dyScroll = curScrollY - lastScrollY;
+      lastScrollX = curScrollX;
+      lastScrollY = curScrollY;
+
+      if (Math.abs(dxScroll) < 0.25 && Math.abs(dyScroll) < 0.25) return;
+
+      for (let i = 0; i < points.length; i++) {
+        if (points[i].touch) {
+          points[i].x -= dxScroll;
+          points[i].y -= dyScroll;
+        }
+      }
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].x -= dxScroll;
+        particles[i].y -= dyScroll;
+      }
+
+      const now = performance.now();
+      const scrollDist = Math.hypot(dxScroll, dyScroll);
+      const isRecentTouchScroll =
+        inputMode === "touch" &&
+        now - lastMouseAt > 300 &&
+        (physicalTouchDown || isTouchActive || isTouchHeld || isScrollTracking);
+
+      if (isRecentTouchScroll && headX > -50 && headY > -50) {
+        lastTouchAt = now;
+        hue = (hue + Math.min(20, Math.max(4.0, scrollDist * 0.28))) % 360;
+        const last = points[points.length - 1];
+        if (!last || last.breakBefore || Math.hypot(headX - last.x, headY - last.y) >= 2.2) {
+          points.push({ x: headX, y: headY, t: now, hue, touch: true, breakBefore: false });
+          if (points.length > 52) points.shift();
+          if (scrollDist >= 7) {
+            spawnTouchParticles(headX, headY, hue, 1, now);
+          }
+        }
+        scheduleTrail();
+      }
     },
     { passive: true }
   );
 
   const clearTrail = () => {
-    hasPointer = false;
+    hasMousePointer = false;
+    physicalTouchDown = false;
+    isTouchActive = false;
+    isTouchHeld = false;
+    isScrollTracking = false;
+    activeTouchPointerId = null;
   };
 
-  document.documentElement.addEventListener("mouseleave", clearTrail);
+  document.documentElement.addEventListener("mouseleave", () => {
+    hasMousePointer = false;
+  });
   window.addEventListener("blur", clearTrail);
   window.addEventListener("resize", resizeCanvas);
+  window.addEventListener("orientationchange", resizeCanvas);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", resizeCanvas, { passive: true });
+  }
   resizeCanvas();
-
-  document.addEventListener(
-    "pointerdown",
-    (event) => {
-      if (event.pointerType && event.pointerType !== "mouse") return;
-      if (event.button !== 0) return;
-
-      const ripple = document.createElement("span");
-      ripple.className = "cursor-ripple";
-      ripple.style.left = `${event.clientX}px`;
-      ripple.style.top = `${event.clientY}px`;
-      document.body.appendChild(ripple);
-
-      const cleanup = () => ripple.remove();
-      ripple.addEventListener("animationend", cleanup, { once: true });
-      window.setTimeout(cleanup, 400);
-    },
-    { passive: true }
-  );
 }
 
 /* --------------------------------------------------------------------------
-   9. Utility: HTML Escaping
+   9. Energetic 3D Psycho-Style Character Idle, Gaze, Expression & Blink Animation
+   -------------------------------------------------------------------------- */
+function initPsychoCharacter() {
+  const stage = document.getElementById("psycho-companion");
+  const head = document.getElementById("psycho-head");
+  const body = document.getElementById("psycho-body");
+  const brows = document.getElementById("psycho-brows");
+  const mouth = document.getElementById("psycho-mouth");
+  const pupilLeft = document.getElementById("psycho-pupil-l");
+  const pupilRight = document.getElementById("psycho-pupil-r");
+  if (!stage || !head || !pupilLeft || !pupilRight) return;
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
+  const gazePoints = [
+    { x: -4.8, y: 0 },     // crisp left
+    { x: 4.8, y: 0 },      // crisp right
+    { x: -3.6, y: -2.2 },  // confident up-left
+    { x: 4.0, y: -1.8 },   // confident up-right
+    { x: 0, y: -3.2 },     // look up
+    { x: 3.4, y: 2.2 },    // down-right
+    { x: 0, y: 0 }         // center lock
+  ];
+
+  let targetEyeX = 0;
+  let targetEyeY = 0;
+  let curEyeX = 0;
+  let curEyeY = 0;
+  let curHeadRot = 0;
+  let curBodyRot = 0;
+  let gazeIndex = 0;
+  let isVisible = true;
+  let pointerPeekUntil = 0;
+  let rafId = 0;
+  let gazeTimerId = 0;
+  let blinkTimerId = 0;
+
+  function scheduleNextGaze() {
+    window.clearTimeout(gazeTimerId);
+    const delay = 1150 + Math.random() * 1450;
+    gazeTimerId = window.setTimeout(() => {
+      if (isVisible && performance.now() > pointerPeekUntil) {
+        gazeIndex = (gazeIndex + 1 + Math.floor(Math.random() * 2)) % gazePoints.length;
+        targetEyeX = gazePoints[gazeIndex].x;
+        targetEyeY = gazePoints[gazeIndex].y;
+      }
+      scheduleNextGaze();
+    }, delay);
+  }
+
+  function triggerBlink(allowDouble = true) {
+    if (!isVisible) return;
+    stage.classList.add("is-blinking");
+    window.setTimeout(() => {
+      stage.classList.remove("is-blinking");
+      if (allowDouble && Math.random() < 0.28) {
+        window.setTimeout(() => triggerBlink(false), 150);
+      }
+    }, 115);
+  }
+
+  function scheduleNextBlink() {
+    window.clearTimeout(blinkTimerId);
+    const delay = 2200 + Math.random() * 2600;
+    blinkTimerId = window.setTimeout(() => {
+      triggerBlink(true);
+      scheduleNextBlink();
+    }, delay);
+  }
+
+  function tick(now) {
+    if (!isVisible) {
+      rafId = 0;
+      return;
+    }
+
+    curEyeX += (targetEyeX - curEyeX) * 0.11;
+    curEyeY += (targetEyeY - curEyeY) * 0.11;
+
+    const energeticSway = Math.sin(now * 0.0017) * 2.3;
+    const bounceWave = Math.sin(now * 0.0024);
+    const targetHeadRot = curEyeX * 0.88 + energeticSway;
+    const targetBodyRot = curEyeX * 0.26 - energeticSway * 0.45;
+    curHeadRot += (targetHeadRot - curHeadRot) * 0.085;
+    curBodyRot += (targetBodyRot - curBodyRot) * 0.075;
+
+    const headOffsetX = curEyeX * 0.42;
+    const headOffsetY = curEyeY * 0.34 + bounceWave * 1.8;
+
+    pupilLeft.setAttribute("transform", `translate(${curEyeX.toFixed(2)}, ${curEyeY.toFixed(2)})`);
+    pupilRight.setAttribute("transform", `translate(${curEyeX.toFixed(2)}, ${curEyeY.toFixed(2)})`);
+    head.setAttribute(
+      "transform",
+      `translate(${headOffsetX.toFixed(2)}, ${headOffsetY.toFixed(2)}) rotate(${curHeadRot.toFixed(2)} 90 112)`
+    );
+
+    if (body) {
+      const bodyOffsetX = (curEyeX * 0.14).toFixed(2);
+      body.setAttribute("transform", `translate(${bodyOffsetX}, 0) rotate(${curBodyRot.toFixed(2)} 90 168)`);
+    }
+
+    if (brows) {
+      const browLift = (-Math.abs(curEyeX) * 0.18 + curEyeY * 0.35 + bounceWave * 0.85).toFixed(2);
+      const browTilt = (curEyeX * 0.55).toFixed(2);
+      brows.setAttribute("transform", `translate(0, ${browLift}) rotate(${browTilt} 90 70)`);
+    }
+
+    if (mouth) {
+      const smirkShift = (curEyeX * 0.15).toFixed(2);
+      const smirkLift = (Math.cos(now * 0.0021) * 0.7).toFixed(2);
+      mouth.setAttribute("transform", `translate(${smirkShift}, ${smirkLift})`);
+    }
+
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  const heroSection = document.getElementById("home");
+  if (heroSection) {
+    heroSection.addEventListener(
+      "pointermove",
+      (event) => {
+        if (event.pointerType && event.pointerType !== "mouse") return;
+        const rect = stage.getBoundingClientRect();
+        if (rect.width === 0) return;
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.38;
+        const nx = Math.max(-1, Math.min(1, (event.clientX - cx) / 280));
+        const ny = Math.max(-1, Math.min(1, (event.clientY - cy) / 230));
+        targetEyeX = nx * 5.0;
+        targetEyeY = ny * 3.5;
+        pointerPeekUntil = performance.now() + 1400;
+      },
+      { passive: true }
+    );
+  }
+
+  if ("IntersectionObserver" in window && heroSection) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          isVisible = entry.isIntersecting;
+          if (isVisible && !rafId) {
+            rafId = window.requestAnimationFrame(tick);
+          } else if (!isVisible && rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        });
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(heroSection);
+  }
+
+  scheduleNextGaze();
+  scheduleNextBlink();
+  rafId = window.requestAnimationFrame(tick);
+}
+
+/* --------------------------------------------------------------------------
+   10. Utility: HTML Escaping
    -------------------------------------------------------------------------- */
 function escapeHtml(value) {
   return String(value)

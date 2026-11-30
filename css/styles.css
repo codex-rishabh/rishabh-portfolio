@@ -659,14 +659,23 @@ h1, h2, h3, h4, p, dl, dd, dt {
   flex-direction: column;
   gap: 14px;
   width: 100%;
-  max-width: 310px;
+  max-width: 396px;
+}
+
+.hero-aside-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
 }
 
 .portrait-module {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   max-width: 204px;
 }
 
@@ -684,36 +693,40 @@ h1, h2, h3, h4, p, dl, dd, dt {
 }
 
 .portrait-frame {
-  padding: 8px;
-  border: 1px solid rgba(255, 46, 147, 0.42);
-  border-radius: 6px;
-  background: var(--bg-elevated);
-  transition: border-color var(--transition-fast);
-}
-
-.portrait-frame:hover {
-  border-color: rgba(255, 46, 147, 0.78);
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .portrait-media {
   margin: 0;
-  border-radius: 4px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 4px;
+  border: 1px solid rgba(255, 46, 147, 0.48);
+  border-radius: 50%;
   overflow: hidden;
-  background: #060607;
+  background: var(--bg-elevated);
+  transition: border-color var(--transition-fast);
+}
+
+.portrait-frame:hover .portrait-media {
+  border-color: rgba(255, 46, 147, 0.82);
 }
 
 .portrait-media img {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 4.35;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
   object-fit: cover;
   object-position: center;
   transition: transform 380ms var(--ease-out);
 }
 
 .portrait-frame:hover .portrait-media img {
-  transform: scale(1.02);
+  transform: scale(1.03);
 }
 
 .portrait-footer {
@@ -785,6 +798,77 @@ h1, h2, h3, h4, p, dl, dd, dt {
 
 .academic-row dd a:hover {
   color: var(--accent-pink-soft);
+}
+
+/* Confident, Energetic 3D Psycho-Style Character Companion */
+.psycho-companion {
+  width: clamp(128px, 38vw, 162px);
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.psycho-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 0 18px rgba(255, 46, 147, 0.24));
+}
+
+.psycho-float-group {
+  transform-origin: 90px 120px;
+  animation: psychoFloat 2.9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.psycho-body {
+  transform-origin: 90px 168px;
+  animation: psychoBreathe 2.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.psycho-ground-shadow {
+  transform-origin: 90px 206px;
+  animation: psychoShadowPulse 2.9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.psycho-head {
+  transform-origin: 90px 112px;
+  will-change: transform;
+}
+
+.psycho-pupils,
+.psycho-brows,
+.psycho-mouth {
+  will-change: transform;
+}
+
+.psycho-lid {
+  transform-origin: center top;
+  transform: scaleY(0);
+  transition: transform 75ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.psycho-companion.is-blinking .psycho-lid {
+  transform: scaleY(1);
+}
+
+@keyframes psychoFloat {
+  0%, 100% { transform: translateY(2px); }
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes psychoBreathe {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.018) scaleX(0.99); }
+}
+
+@keyframes psychoShadowPulse {
+  0%, 100% { transform: scaleX(1) scaleY(1); opacity: 0.94; }
+  50% { transform: scaleX(0.84) scaleY(0.86); opacity: 0.62; }
 }
 
 /* About Me Section */
@@ -1530,13 +1614,27 @@ h1, h2, h3, h4, p, dl, dd, dt {
   .hero-aside {
     max-width: 100%;
     display: grid;
-    grid-template-columns: 196px 1fr;
-    align-items: end;
+    grid-template-columns: auto minmax(220px, 1fr);
+    align-items: center;
     gap: 20px;
+  }
+
+  .hero-aside-top {
+    width: auto;
+    gap: 14px;
+  }
+
+  .portrait-module {
+    flex: 0 0 184px;
+    max-width: 184px;
   }
 
   .aside-divider {
     display: none;
+  }
+
+  .psycho-companion {
+    width: 152px;
   }
 }
 
@@ -1560,15 +1658,28 @@ h1, h2, h3, h4, p, dl, dd, dt {
 
 @media (min-width: 960px) {
   .hero-grid {
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 52px;
+    grid-template-columns: minmax(0, 1fr) 396px;
+    gap: 44px;
     align-items: start;
   }
 
   .hero-aside {
-    max-width: 300px;
+    max-width: 396px;
     justify-self: end;
     align-items: flex-end;
+  }
+
+  .hero-aside-top {
+    gap: 16px;
+  }
+
+  .portrait-module {
+    flex: 0 0 204px;
+    max-width: 204px;
+  }
+
+  .psycho-companion {
+    width: 174px;
   }
 
   .aside-divider,
@@ -1612,7 +1723,10 @@ h1, h2, h3, h4, p, dl, dd, dt {
   }
 
   .typing-cursor,
-  .repo-skeleton {
+  .repo-skeleton,
+  .psycho-float-group,
+  .psycho-body,
+  .psycho-ground-shadow {
     animation: none;
   }
 
@@ -1629,45 +1743,37 @@ h1, h2, h3, h4, p, dl, dd, dt {
   .portrait-media img {
     transition: none;
   }
-
-  .cursor-trail,
-  .cursor-ripple {
-    display: none !important;
-  }
 }
 
 /* ==========================================================================
-   Subtle Neon-Pink Cursor Trail & Click Ripple (Desktop Fine Pointer)
+   Multicolor Neon Cursor & Mobile Touch Trail (Desktop + Touch Devices)
    ========================================================================== */
 .cursor-trail {
-  display: none;
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  touch-action: auto;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  z-index: 9998;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .cursor-trail {
-    display: block;
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 9998;
-  }
-
-  .cursor-ripple {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    border: 1.5px solid rgba(255, 46, 147, 0.85);
-    box-shadow: 0 0 10px rgba(255, 46, 147, 0.5);
-    pointer-events: none;
-    z-index: 9999;
-    animation: pinkCursorRipple 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    will-change: transform, opacity;
-  }
+.cursor-ripple {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2.4px solid rgba(255, 46, 147, 0.94);
+  box-shadow: 0 0 16px rgba(255, 46, 147, 0.72);
+  pointer-events: none;
+  z-index: 9999;
+  animation: pinkCursorRipple 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
 }
 
 @keyframes pinkCursorRipple {
