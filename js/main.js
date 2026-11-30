@@ -403,12 +403,13 @@ function openModal({ title, bodyHtml, footerNodes = [] }) {
 }
 
 function initProjectPlaceholders() {
-  const buttons = document.querySelectorAll(".project-placeholder-btn");
+  const buttons = document.querySelectorAll(".project-placeholder-btn, .project-unavailable-btn");
 
   buttons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const projectName = btn.dataset.project || "Selected Project";
-      const linkType = btn.dataset.linkType || "Project Link";
+      const repoUrl = btn.dataset.repoUrl || "https://github.com/codex-rishabh";
+      const deployUrl = btn.dataset.deployUrl || "";
 
       const closeBtn = document.createElement("button");
       closeBtn.type = "button";
@@ -416,22 +417,23 @@ function initProjectPlaceholders() {
       closeBtn.textContent = "Got It";
 
       const githubBtn = document.createElement("a");
-      githubBtn.href = "https://github.com/codex-rishabh";
+      githubBtn.href = repoUrl;
       githubBtn.target = "_blank";
       githubBtn.rel = "noopener noreferrer";
       githubBtn.className = "btn btn-outline btn-sm";
-      githubBtn.textContent = "Visit GitHub Profile";
+      githubBtn.textContent = "Open GitHub Repository";
 
       const closeModal = openModal({
-        title: `${linkType} — Placeholder`,
+        title: `${projectName} — Live Demo Offline`,
         bodyHtml: `
           <p>
-            The <strong>${escapeHtml(linkType)}</strong> URL for
-            <strong>${escapeHtml(projectName)}</strong> is currently a placeholder so no unverified or broken links are published.
+            The recorded deployment URL${deployUrl ? ` (<code>${escapeHtml(deployUrl)}</code>)` : ""} for
+            <strong>${escapeHtml(projectName)}</strong> currently returns <strong>404 Not Found</strong>, so no
+            broken live-demo redirect is linked.
           </p>
           <p>
-            Once you have the exact URL, replace the placeholder button in <code>index.html</code> inside the
-            <code>#projects</code> section with an <code>&lt;a href="..."&gt;</code> link.
+            You can inspect the full FastAPI source code and Vercel deployment instructions directly in the verified
+            GitHub repository.
           </p>
         `,
         footerNodes: [githubBtn, closeBtn]
@@ -581,7 +583,7 @@ async function initGitHubShowcase(username) {
         heroPortraitImg.src = profile.avatar_url;
       }
       if (avatarContainer) {
-        avatarContainer.innerHTML = `<img src="${escapeHtml(profile.avatar_url)}" alt="${escapeHtml(username)} GitHub avatar" loading="lazy">`;
+        avatarContainer.innerHTML = `<img src="${escapeHtml(profile.avatar_url)}" alt="${escapeHtml(username)} GitHub avatar" width="60" height="60" loading="lazy" decoding="async">`;
       }
     }
 
@@ -755,6 +757,9 @@ function wireEmailJsForm({
       if (input.getAttribute("aria-invalid") === "true") {
         validateField(key);
       }
+      if (feedback && !feedback.hidden && feedback.classList.contains("is-error")) {
+        feedback.hidden = true;
+      }
     });
   });
 
@@ -801,7 +806,8 @@ function wireEmailJsForm({
       const response = await emailJsClient.send(
         EMAILJS_CONFIG.serviceId,
         templateId,
-        templateParams
+        templateParams,
+        { publicKey: EMAILJS_CONFIG.publicKey }
       );
 
       if (!response || response.status !== 200) {
@@ -965,11 +971,24 @@ function initPinkCursorTrail() {
     return;
   }
 
+  if (canvas._trailInit) return;
+  canvas._trailInit = true;
+
   const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
   const maxAgeMs = 420;
   const maxTouchAgeMs = 820;
-  const maxTouchPoints = isCoarsePointer ? 78 : 150;
+  const maxTouchPoints = isCoarsePointer ? 48 : 150;
   const points = [];
+
+  // Pre-computed 72-bucket HSL lookup tables (eliminates per-frame hsla string GC on mobile)
+  const HUE_BUCKETS = 72;
+  const touchOuterColors = new Array(HUE_BUCKETS);
+  const touchInnerColors = new Array(HUE_BUCKETS);
+  for (let i = 0; i < HUE_BUCKETS; i++) {
+    const deg = i * 5;
+    touchOuterColors[i] = `hsl(${deg}, 100%, 40%)`;
+    touchInnerColors[i] = `hsl(${deg}, 100%, 54%)`;
+  }
 
   let width = 0;
   let height = 0;
@@ -983,29 +1002,37 @@ function initPinkCursorTrail() {
   let isTouchHeld = false;
   let physicalTouchDown = false;
   let isScrollTracking = false;
+  let scrollDirty = false;
   let holdStrength = 0;
   let inputMode = "mouse";
   let activeTouchPointerId = null;
   let activeTouchId = null;
   let lastTouchAt = 0;
+  let lastStrokeStartAt = 0;
+  let lastTouchSampleAt = 0;
   let lastMouseAt = 0;
   let lastFrameAt = performance.now();
   let lastScrollX = window.scrollX || window.pageXOffset || 0;
   let lastScrollY = window.scrollY || window.pageYOffset || 0;
+  let pendingTrailResize = false;
+  let isPageVisible = true;
   let rafId = 0;
 
-  function resizeCanvas() {
+  function resizeCanvas(force = false) {
     const newW = window.innerWidth || 390;
     const newH = window.innerHeight || 844;
     if (
+      !force &&
       isCoarsePointer &&
       width > 0 &&
       Math.abs(newW - width) < 2 &&
-      (physicalTouchDown || isTouchActive || isScrollTracking)
+      (physicalTouchDown || isTouchActive || isScrollTracking || scrollDirty)
     ) {
       // Skip GPU backing store reallocation on Chrome URL-bar height shifts while dragging/scrolling
+      pendingTrailResize = true;
       return;
     }
+    pendingTrailResize = false;
     const dpr = isCoarsePointer ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     width = newW;
     height = newH;
@@ -1030,8 +1057,8 @@ function initPinkCursorTrail() {
   }
 
   function trimTouchPoints() {
-    while (points.length > maxTouchPoints) {
-      points.shift();
+    if (points.length > maxTouchPoints) {
+      points.splice(0, points.length - maxTouchPoints);
     }
   }
 
@@ -1041,9 +1068,11 @@ function initPinkCursorTrail() {
     const dist = Math.hypot(dx, dy);
     if (dist < 1.0) return;
 
-    const steps = Math.min(28, Math.max(1, Math.ceil(dist / 5)));
+    const spacing = isCoarsePointer ? 9 : 6;
+    const maxSteps = isCoarsePointer ? 18 : 28;
+    const steps = Math.min(maxSteps, Math.max(1, Math.ceil(dist / spacing)));
     const stepDist = dist / steps;
-    const stepHue = Math.min(8, Math.max(1.1, stepDist * 0.55));
+    const stepHue = Math.min(10, Math.max(1.2, stepDist * 0.55));
 
     for (let s = 1; s <= steps; s++) {
       const ratio = s / steps;
@@ -1066,11 +1095,17 @@ function initPinkCursorTrail() {
     headX = x;
     headY = y;
     hue = (hue + 67) % 360;
+    lastStrokeStartAt = now;
+    lastTouchSampleAt = now;
     points.push({ x: headX, y: headY, t: now, hue, touch: true, breakBefore: true });
     trimTouchPoints();
   }
 
   function pushTouchSample(x, y, now) {
+    if (now - lastTouchSampleAt < 4 && Math.hypot(x - targetX, y - targetY) < 1) {
+      return;
+    }
+    lastTouchSampleAt = now;
     targetX = x;
     targetY = y;
 
@@ -1091,12 +1126,57 @@ function initPinkCursorTrail() {
   }
 
   function renderTrail(now) {
+    if (!isPageVisible) {
+      rafId = 0;
+      return;
+    }
     if (width === 0 || height === 0) {
-      resizeCanvas();
+      resizeCanvas(true);
     }
 
-    const dt = Math.min(48, Math.max(8, now - lastFrameAt));
+    const dt = Math.min(40, Math.max(4, now - lastFrameAt));
     lastFrameAt = now;
+
+    // Separate scroll delta processing from scroll event listener -> run once per rAF
+    if (scrollDirty) {
+      scrollDirty = false;
+      const curScrollX = window.scrollX || window.pageXOffset || 0;
+      const curScrollY = window.scrollY || window.pageYOffset || 0;
+      const dxScroll = curScrollX - lastScrollX;
+      const dyScroll = curScrollY - lastScrollY;
+      lastScrollX = curScrollX;
+      lastScrollY = curScrollY;
+
+      if (Math.abs(dxScroll) >= 0.25 || Math.abs(dyScroll) >= 0.25) {
+        for (let i = 0; i < points.length; i++) {
+          if (points[i].touch) {
+            points[i].x -= dxScroll;
+            points[i].y -= dyScroll;
+          }
+        }
+
+        const isRecentTouchScroll =
+          inputMode === "touch" &&
+          (physicalTouchDown || isTouchActive || isTouchHeld || isScrollTracking);
+
+        if (isRecentTouchScroll && headX > -50 && headY > -50) {
+          lastTouchAt = now;
+          const last = points[points.length - 1];
+          if (last && last.touch && !last.breakBefore) {
+            appendInterpolatedPath(last.x, last.y, headX, headY, now);
+          } else {
+            const originX = headX - dxScroll;
+            const originY = headY - dyScroll;
+            points.push({ x: originX, y: originY, t: now, hue, touch: true, breakBefore: true });
+            appendInterpolatedPath(originX, originY, headX, headY, now);
+          }
+        }
+      }
+    }
+
+    if (pendingTrailResize && !physicalTouchDown && !isTouchActive && now - lastTouchAt > 180) {
+      resizeCanvas(true);
+    }
 
     if (inputMode === "mouse" && hasMousePointer) {
       const dx = targetX - headX;
@@ -1124,20 +1204,27 @@ function initPinkCursorTrail() {
         hue = (hue + dt * 0.12) % 360;
       }
 
-      if (isScrollTracking && !isTouchActive && !physicalTouchDown && now - lastTouchAt > 650) {
+      if (isScrollTracking && !isTouchActive && !physicalTouchDown && now - lastTouchAt > 900) {
         isScrollTracking = false;
       }
     }
 
     if (inputMode === "touch" && (isTouchHeld || isTouchActive || physicalTouchDown)) {
-      holdStrength += (1 - holdStrength) * 0.24;
+      holdStrength += (1 - holdStrength) * (1 - Math.exp(-dt * 0.016));
     } else {
-      holdStrength *= 0.86;
+      holdStrength *= Math.exp(-dt * 0.01);
       if (holdStrength < 0.02) holdStrength = 0;
     }
 
-    while (points.length > 0 && now - points[0].t > (points[0].touch ? maxTouchAgeMs : maxAgeMs)) {
-      points.shift();
+    let dropCount = 0;
+    while (
+      dropCount < points.length &&
+      now - points[dropCount].t > (points[dropCount].touch ? maxTouchAgeMs : maxAgeMs)
+    ) {
+      dropCount++;
+    }
+    if (dropCount > 0) {
+      points.splice(0, dropCount);
     }
 
     ctx.clearRect(0, 0, width, height);
@@ -1161,23 +1248,28 @@ function initPinkCursorTrail() {
         const life = Math.max(0, 1 - (now - p1.t) / ageLimit);
         const progress = i / (points.length - 1);
         const alpha = Math.pow(life, 1.15) * (0.28 + 0.72 * progress);
-        const pointHue = p1.hue.toFixed(1);
-        const innerHue = ((p1.hue + 28) % 360).toFixed(1);
 
         if (p1.touch) {
           const touchWidth = 5.4 + 10.2 * progress * life;
+          const hIdxOuter = Math.floor(((p1.hue % 360) + 360) % 360 / 5) % HUE_BUCKETS;
+          const hIdxInner = (hIdxOuter + 6) % HUE_BUCKETS;
 
           ctx.beginPath();
           ctx.moveTo(prevMidX, prevMidY);
           ctx.quadraticCurveTo(p1.x, p1.y, midX, midY);
-          ctx.strokeStyle = `hsla(${pointHue}, 100%, 40%, ${(alpha * 0.44).toFixed(3)})`;
+
+          ctx.globalAlpha = Math.min(1, alpha * 0.44);
+          ctx.strokeStyle = touchOuterColors[hIdxOuter];
           ctx.lineWidth = touchWidth * 1.85;
           ctx.stroke();
 
-          ctx.strokeStyle = `hsla(${innerHue}, 100%, 54%, ${Math.min(0.98, alpha).toFixed(3)})`;
+          ctx.globalAlpha = Math.min(0.98, alpha);
+          ctx.strokeStyle = touchInnerColors[hIdxInner];
           ctx.lineWidth = Math.max(2.6, touchWidth * 0.72);
           ctx.stroke();
         } else {
+          ctx.globalAlpha = 1;
+          const pointHue = p1.hue.toFixed(1);
           const lineWidth = 2.8 + 6.4 * progress * life;
 
           ctx.beginPath();
@@ -1195,6 +1287,7 @@ function initPinkCursorTrail() {
           ctx.stroke();
         }
       }
+      ctx.globalAlpha = 1;
 
       if (inputMode === "mouse" && points.length > 0) {
         const tip = points[points.length - 1];
@@ -1217,29 +1310,31 @@ function initPinkCursorTrail() {
     // Smooth continuous glow at finger tip while touching / holding (blends directly into the ribbon head)
     if (holdStrength > 0.02 && headX > -50 && headY > -50) {
       const pulse = 0.5 + 0.5 * Math.sin(now * 0.007);
-      const hOuter = hue.toFixed(1);
-      const hMid = ((hue + 26) % 360).toFixed(1);
-      const hCore = ((hue + 52) % 360).toFixed(1);
+      const hIdx = Math.floor(((hue % 360) + 360) % 360 / 5) % HUE_BUCKETS;
 
+      ctx.globalAlpha = 0.28 * holdStrength;
       ctx.beginPath();
       ctx.arc(headX, headY, 16 + pulse * 8, 0, Math.PI * 2);
-      ctx.fillStyle = `hsla(${hOuter}, 100%, 38%, ${(0.28 * holdStrength).toFixed(3)})`;
+      ctx.fillStyle = touchOuterColors[hIdx];
       ctx.fill();
 
+      ctx.globalAlpha = 0.54 * holdStrength;
       ctx.beginPath();
       ctx.arc(headX, headY, 9.5 + pulse * 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = `hsla(${hMid}, 100%, 45%, ${(0.52 * holdStrength).toFixed(3)})`;
+      ctx.fillStyle = touchOuterColors[(hIdx + 5) % HUE_BUCKETS];
       ctx.fill();
 
+      ctx.globalAlpha = 0.95 * holdStrength;
       ctx.beginPath();
       ctx.arc(headX, headY, 4.8 + pulse * 1.6, 0, Math.PI * 2);
-      ctx.fillStyle = `hsla(${hCore}, 100%, 56%, ${(0.95 * holdStrength).toFixed(3)})`;
+      ctx.fillStyle = touchInnerColors[(hIdx + 10) % HUE_BUCKETS];
       ctx.fill();
+      ctx.globalAlpha = 1;
     }
 
     const activeMouse =
       inputMode === "mouse" && hasMousePointer && Math.hypot(targetX - headX, targetY - headY) >= 0.5;
-    if (points.length > 1 || isTouchActive || isTouchHeld || physicalTouchDown || holdStrength > 0.02 || activeMouse) {
+    if (points.length > 1 || isTouchActive || isTouchHeld || physicalTouchDown || holdStrength > 0.02 || activeMouse || scrollDirty) {
       rafId = window.requestAnimationFrame(renderTrail);
     } else {
       points.length = 0;
@@ -1262,10 +1357,7 @@ function initPinkCursorTrail() {
       const now = performance.now();
 
       if (event.pointerType === "touch") {
-        const alreadyStartedFromTouchStart =
-          isTouchActive &&
-          Math.hypot(event.clientX - headX, event.clientY - headY) < 6 &&
-          now - lastTouchAt < 50;
+        const alreadyStarted = (isTouchActive || physicalTouchDown) && now - lastStrokeStartAt < 45;
 
         inputMode = "touch";
         activeTouchPointerId = event.pointerId;
@@ -1275,10 +1367,12 @@ function initPinkCursorTrail() {
         holdStrength = 0.88;
         lastTouchAt = now;
 
-        if (!alreadyStartedFromTouchStart) {
+        if (!alreadyStarted) {
           startTouchStroke(event.clientX, event.clientY, now);
+          renderTrail(now);
+        } else {
+          pushTouchSample(event.clientX, event.clientY, now);
         }
-        renderTrail(now);
         scheduleTrail();
         return;
       }
@@ -1377,10 +1471,7 @@ function initPinkCursorTrail() {
       if (!event.touches || event.touches.length === 0) return;
       const touch = event.changedTouches?.[0] || event.touches[0];
       const now = performance.now();
-      const alreadyStartedFromPointerDown =
-        isTouchActive &&
-        Math.hypot(touch.clientX - headX, touch.clientY - headY) < 6 &&
-        now - lastTouchAt < 50;
+      const alreadyStarted = (isTouchActive || physicalTouchDown) && now - lastStrokeStartAt < 45;
 
       activeTouchId = touch.identifier;
       physicalTouchDown = true;
@@ -1391,8 +1482,10 @@ function initPinkCursorTrail() {
       holdStrength = Math.max(holdStrength, 0.88);
       lastTouchAt = now;
 
-      if (!alreadyStartedFromPointerDown) {
+      if (!alreadyStarted) {
         startTouchStroke(touch.clientX, touch.clientY, now);
+      } else {
+        pushTouchSample(touch.clientX, touch.clientY, now);
       }
       scheduleTrail();
     },
@@ -1465,36 +1558,14 @@ function initPinkCursorTrail() {
   window.addEventListener(
     "scroll",
     () => {
-      const curScrollX = window.scrollX || window.pageXOffset || 0;
-      const curScrollY = window.scrollY || window.pageYOffset || 0;
-      const dxScroll = curScrollX - lastScrollX;
-      const dyScroll = curScrollY - lastScrollY;
-      lastScrollX = curScrollX;
-      lastScrollY = curScrollY;
-
-      if (Math.abs(dxScroll) < 0.25 && Math.abs(dyScroll) < 0.25) return;
-
-      for (let i = 0; i < points.length; i++) {
-        if (points[i].touch) {
-          points[i].x -= dxScroll;
-          points[i].y -= dyScroll;
-        }
-      }
-
+      scrollDirty = true;
       const now = performance.now();
       const isRecentTouchScroll =
         inputMode === "touch" &&
-        now - lastMouseAt > 300 &&
         (physicalTouchDown || isTouchActive || isTouchHeld || isScrollTracking);
 
       if (isRecentTouchScroll && headX > -50 && headY > -50) {
         lastTouchAt = now;
-        const last = points[points.length - 1];
-        if (last && last.touch && !last.breakBefore) {
-          appendInterpolatedPath(last.x, last.y, headX, headY, now);
-        } else {
-          appendInterpolatedPath(headX - dxScroll, headY - dyScroll, headX, headY, now);
-        }
         scheduleTrail();
       }
     },
@@ -1514,12 +1585,25 @@ function initPinkCursorTrail() {
     hasMousePointer = false;
   });
   window.addEventListener("blur", clearTrail);
-  window.addEventListener("resize", resizeCanvas);
-  window.addEventListener("orientationchange", resizeCanvas);
+  document.addEventListener("visibilitychange", () => {
+    isPageVisible = !document.hidden;
+    if (!isPageVisible && rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  });
+  window.addEventListener("resize", () => resizeCanvas(false), { passive: true });
+  window.addEventListener("orientationchange", () => resizeCanvas(true), { passive: true });
   if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", resizeCanvas, { passive: true });
+    window.visualViewport.addEventListener("resize", () => resizeCanvas(false), { passive: true });
   }
-  resizeCanvas();
+  resizeCanvas(true);
 }
 
 /* --------------------------------------------------------------------------

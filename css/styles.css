@@ -353,6 +353,7 @@ h1, h2, h3, h4, p, dl, dd, dt {
 
 .btn-sm {
   padding: 9px 14px;
+  min-height: 40px;
   font-size: 0.74rem;
 }
 
@@ -584,8 +585,8 @@ h1, h2, h3, h4, p, dl, dd, dt {
 .drawer-close {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sharp);
   background: transparent;

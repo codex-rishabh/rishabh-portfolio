@@ -9,26 +9,25 @@
     content="Minimal editorial developer portfolio of Rishabh Kumar — B.Tech Computer Science & Engineering student, Frontend Developer, Designer, and Tech Enthusiast.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#000000">
-  <!-- Replace placeholder canonical and preview image URLs with your live deployment URL once published -->
-  <link rel="canonical" href="https://example.com/">
+  <link rel="canonical" href="https://codex-rishabh.vercel.app/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="RISHABH KUMAR — Developer / Designer / Tech Enthusiast">
   <meta property="og:description"
     content="Minimal editorial developer portfolio of Rishabh Kumar — B.Tech Computer Science & Engineering student, Frontend Developer, Designer, and Tech Enthusiast.">
-  <meta property="og:url" content="https://example.com/">
-  <meta property="og:image" content="https://example.com/assets/images/myntra-fashion-preview.jpg">
+  <meta property="og:url" content="https://codex-rishabh.vercel.app/">
+  <meta property="og:image" content="https://codex-rishabh.vercel.app/assets/images/myntra-fashion-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="RISHABH KUMAR — Developer / Designer / Tech Enthusiast">
   <meta name="twitter:description"
     content="Minimal editorial developer portfolio of Rishabh Kumar — B.Tech Computer Science & Engineering student, Frontend Developer, Designer, and Tech Enthusiast.">
-  <meta name="twitter:image" content="https://example.com/assets/images/myntra-fashion-preview.jpg">
+  <meta name="twitter:image" content="https://codex-rishabh.vercel.app/assets/images/myntra-fashion-preview.jpg">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=Doto:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261130j">
+  <link rel="stylesheet" href="css/styles.css?v=20261130k">
   <noscript>
     <style>
       [data-reveal] {
@@ -179,7 +178,7 @@
                 <figure class="portrait-media">
                   <img id="hero-portrait-img" src="https://avatars.githubusercontent.com/u/309094951?v=4"
                     alt="Rishabh Kumar — GitHub profile portrait" width="460" height="460" loading="eager"
-                    decoding="async">
+                    fetchpriority="high" decoding="async">
                 </figure>
                 <div class="portrait-footer">
                   <span class="mono-label mono-label--muted">@CODEX-RISHABH</span>
@@ -561,8 +560,8 @@
               <picture>
                 <source srcset="assets/images/myntra-fashion-preview.webp" type="image/webp">
                 <img src="assets/images/myntra-fashion-preview.jpg"
-                  alt="Minimal preview of Myntra Fashion E-Commerce Web Application" loading="lazy" width="960"
-                  height="536">
+                  alt="Minimal preview of Myntra Fashion E-Commerce Web Application" loading="lazy" decoding="async"
+                  width="960" height="536">
               </picture>
               <span class="project-index">PRJ // 01</span>
             </div>
@@ -579,18 +578,18 @@
                 <li>Responsive Web Design</li>
               </ul>
               <div class="project-actions">
-                <button type="button" class="btn btn-primary btn-sm project-placeholder-btn"
-                  data-project="Myntra Fashion — E-Commerce Web Application" data-link-type="Live Demo"
-                  aria-label="Live Demo for Myntra Fashion — Placeholder URL pending">
+                <a href="https://meesho-clone-gilt.vercel.app" target="_blank" rel="noopener noreferrer"
+                  class="btn btn-primary btn-sm"
+                  aria-label="Open Live Demo for Myntra Fashion — E-Commerce Web Application">
                   <span>Live Demo</span>
-                  <span class="status-tag status-tag--warn">Placeholder</span>
-                </button>
-                <button type="button" class="btn btn-outline btn-sm project-placeholder-btn"
-                  data-project="Myntra Fashion — E-Commerce Web Application" data-link-type="GitHub Repository"
-                  aria-label="GitHub Repository for Myntra Fashion — Placeholder URL pending">
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
+                <a href="https://github.com/codex-rishabh/myntra-fashion-ecommerce" target="_blank"
+                  rel="noopener noreferrer" class="btn btn-outline btn-sm"
+                  aria-label="Open GitHub Repository for Myntra Fashion — E-Commerce Web Application">
                   <span>GitHub Repository</span>
-                  <span class="status-tag status-tag--warn">Placeholder</span>
-                </button>
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
               </div>
             </div>
           </article>
@@ -601,8 +600,8 @@
               <picture>
                 <source srcset="assets/images/college-ai-preview.webp" type="image/webp">
                 <img src="assets/images/college-ai-preview.jpg"
-                  alt="Minimal preview of College AI Assistant conversational web interface" loading="lazy" width="960"
-                  height="536">
+                  alt="Minimal preview of College AI Assistant conversational web interface" loading="lazy"
+                  decoding="async" width="960" height="536">
               </picture>
               <span class="project-index">PRJ // 02</span>
             </div>
@@ -619,18 +618,20 @@
                 <li>UI Design</li>
               </ul>
               <div class="project-actions">
-                <button type="button" class="btn btn-primary btn-sm project-placeholder-btn"
-                  data-project="College AI Assistant" data-link-type="Live Demo"
-                  aria-label="Live Demo for College AI Assistant — Placeholder URL pending">
+                <button type="button" class="btn btn-outline btn-sm project-unavailable-btn"
+                  data-project="College AI Assistant"
+                  data-repo-url="https://github.com/codex-rishabh/college-ai-assistant"
+                  data-deploy-url="https://college-ai-assistant-phi.vercel.app"
+                  aria-label="Live Demo status for College AI Assistant — deployment currently offline">
                   <span>Live Demo</span>
-                  <span class="status-tag status-tag--warn">Placeholder</span>
+                  <span class="status-tag status-tag--warn">Offline (404)</span>
                 </button>
-                <button type="button" class="btn btn-outline btn-sm project-placeholder-btn"
-                  data-project="College AI Assistant" data-link-type="GitHub Repository"
-                  aria-label="GitHub Repository for College AI Assistant — Placeholder URL pending">
+                <a href="https://github.com/codex-rishabh/college-ai-assistant" target="_blank"
+                  rel="noopener noreferrer" class="btn btn-primary btn-sm"
+                  aria-label="Open GitHub Repository for College AI Assistant">
                   <span>GitHub Repository</span>
-                  <span class="status-tag status-tag--warn">Placeholder</span>
-                </button>
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
               </div>
             </div>
           </article>
@@ -1051,7 +1052,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-  <script src="js/main.js?v=20261130j"></script>
+  <script src="js/main.js?v=20261130k"></script>
 </body>
 
 </html>
