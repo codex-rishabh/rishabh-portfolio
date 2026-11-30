@@ -127,16 +127,19 @@ h1, h2, h3, h4, p, dl, dd, dt {
   top: 16px;
 }
 
-/* Minimal Technical Grid Backdrop */
+/* Minimal Technical Grid Backdrop with Subtle Scroll Parallax */
 .editorial-grid-bg {
   position: fixed;
-  inset: 0;
+  inset: -60px 0;
   z-index: -2;
   pointer-events: none;
   background-image:
+    radial-gradient(circle at 50% 0%, rgba(255, 46, 147, 0.08), transparent 55%),
     linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 72px 72px;
+  background-size: 100% 100%, 72px 72px, 72px 72px;
+  transform: translate3d(0, var(--grid-parallax, 0px), 0);
+  will-change: transform;
 }
 
 /* Layout Utilities */
@@ -149,6 +152,25 @@ h1, h2, h3, h4, p, dl, dd, dt {
   position: relative;
   padding-block: clamp(64px, 7.5vw, 104px);
   border-bottom: 1px solid var(--border-subtle);
+  transition: opacity 420ms var(--ease-out);
+}
+
+.section::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 46, 147, 0.45) 50%, transparent 100%);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 720ms var(--ease-out);
+  pointer-events: none;
+}
+
+.section.is-in-view::after {
+  transform: scaleX(1);
 }
 
 .section-header {
@@ -249,12 +271,46 @@ h1, h2, h3, h4, p, dl, dd, dt {
   height: 6px;
 }
 
-/* Editorial Hairline Frame */
+/* Editorial Hairline Frame with Subtle Interactive Depth & Ambient Sheen */
 .editorial-frame {
+  position: relative;
   background: var(--bg-elevated);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sharp);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    transform 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .editorial-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      260px circle at var(--card-mx, 50%) var(--card-my, 50%),
+      rgba(255, 46, 147, 0.075),
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 280ms var(--ease-out);
+    pointer-events: none;
+  }
+
+  .editorial-frame:hover::before {
+    opacity: 1;
+  }
+
+  .project-row:hover,
+  .repo-card:hover,
+  .academic-panel:hover,
+  .timeline-card:hover {
+    border-color: rgba(255, 46, 147, 0.36);
+    transform: translate3d(0, -3px, 0);
+    box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.8), 0 0 22px -10px rgba(255, 46, 147, 0.22);
+  }
 }
 
 /* Buttons */
@@ -360,6 +416,21 @@ h1, h2, h3, h4, p, dl, dd, dt {
 .site-header.is-scrolled {
   background: rgba(0, 0, 0, 0.94);
   border-bottom-color: var(--border-hairline);
+}
+
+.site-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--accent-pink), #ff7ac3);
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: left center;
+  opacity: 0.85;
+  pointer-events: none;
+  will-change: transform;
 }
 
 .header-inner {
@@ -654,12 +725,19 @@ h1, h2, h3, h4, p, dl, dd, dt {
 }
 
 /* Hero Aside: Compact Editorial Portrait & Academic Panel */
+.hero-content {
+  transform: translate3d(0, var(--hero-content-parallax, 0px), 0);
+  will-change: transform;
+}
+
 .hero-aside {
   display: flex;
   flex-direction: column;
   gap: 14px;
   width: 100%;
   max-width: 396px;
+  transform: translate3d(0, var(--hero-aside-parallax, 0px), 0);
+  will-change: transform;
 }
 
 .hero-aside-top {
@@ -800,9 +878,9 @@ h1, h2, h3, h4, p, dl, dd, dt {
   color: var(--accent-pink-soft);
 }
 
-/* Confident, Energetic 3D Psycho-Style Character Companion */
+/* Futuristic 3D Cyclo Companion */
 .psycho-companion {
-  width: clamp(128px, 38vw, 162px);
+  width: clamp(132px, 39vw, 166px);
   flex-shrink: 0;
   pointer-events: none;
   user-select: none;
@@ -813,47 +891,106 @@ h1, h2, h3, h4, p, dl, dd, dt {
   width: 100%;
   height: auto;
   overflow: visible;
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.85))
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.9))
+    drop-shadow(0 0 22px rgba(34, 211, 238, 0.2))
     drop-shadow(0 0 18px rgba(255, 46, 147, 0.24));
 }
 
 .psycho-float-group {
   transform-origin: 90px 120px;
-  animation: psychoFloat 2.9s ease-in-out infinite;
+  animation: psychoFloat 2.8s ease-in-out infinite;
   will-change: transform;
 }
 
 .psycho-body {
   transform-origin: 90px 168px;
-  animation: psychoBreathe 2.6s ease-in-out infinite;
+  animation: psychoBreathe 2.5s ease-in-out infinite;
   will-change: transform;
 }
 
 .psycho-ground-shadow {
-  transform-origin: 90px 206px;
-  animation: psychoShadowPulse 2.9s ease-in-out infinite;
+  transform-origin: 90px 208px;
+  animation: psychoShadowPulse 2.8s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .psycho-head {
-  transform-origin: 90px 112px;
+  transform-origin: 90px 114px;
   will-change: transform;
+}
+
+.cyclo-halo {
+  transform-origin: 90px 96px;
+  animation: cycloHaloDrift 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cyclo-core-ring {
+  transform-origin: 90px 138px;
+  animation: cycloCoreSpin 4.4s linear infinite;
+}
+
+.cyclo-antenna-led {
+  animation: cycloLedPulse 2.1s ease-in-out infinite;
+}
+
+.cyclo-thruster-glow {
+  animation: cycloThrusterPulse 1.6s ease-in-out infinite alternate;
 }
 
 .psycho-pupils,
 .psycho-brows,
+.psycho-brow-l,
+.psycho-brow-r,
+.psycho-eye-socket,
+.psycho-arm-l,
+.psycho-arm-r,
 .psycho-mouth {
   will-change: transform;
+}
+
+.psycho-eye-socket {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.psycho-arm-l {
+  transform-origin: 51px 126px;
+}
+
+.psycho-arm-r {
+  transform-origin: 129px 126px;
 }
 
 .psycho-lid {
   transform-origin: center top;
   transform: scaleY(0);
-  transition: transform 75ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 70ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.psycho-companion.is-blinking .psycho-lid {
+.psycho-companion.is-blinking .psycho-lid,
+.psycho-companion.is-winking .psycho-lid-r {
   transform: scaleY(1);
+}
+
+@keyframes cycloHaloDrift {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  50% { transform: translateY(-4px) rotate(6deg) scale(1.03); }
+}
+
+@keyframes cycloCoreSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes cycloLedPulse {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+@keyframes cycloThrusterPulse {
+  0% { opacity: 0.58; transform: scaleX(0.92); }
+  100% { opacity: 0.98; transform: scaleX(1.08); }
 }
 
 @keyframes psychoFloat {
@@ -963,12 +1100,14 @@ h1, h2, h3, h4, p, dl, dd, dt {
   height: 100%;
   object-fit: cover;
   filter: grayscale(35%) contrast(1.04);
-  transition: filter var(--transition-med), transform 420ms var(--ease-out);
+  transform: translate3d(0, var(--preview-parallax, 0px), 0) scale(1.06);
+  transition: filter var(--transition-med), transform 360ms var(--ease-out);
+  will-change: transform;
 }
 
 .project-row:hover .project-preview img {
   filter: grayscale(0%) contrast(1.06);
-  transform: scale(1.02);
+  transform: translate3d(0, var(--preview-parallax, 0px), 0) scale(1.09);
 }
 
 .project-index {
@@ -1582,16 +1721,18 @@ h1, h2, h3, h4, p, dl, dd, dt {
   font-size: 0.88rem;
 }
 
-/* Scroll Reveal */
+/* Scroll Reveal & Depth Motion */
 [data-reveal] {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 550ms var(--ease-out), transform 550ms var(--ease-out);
+  transform: translate3d(0, 22px, 0) scale(0.985);
+  transition:
+    opacity 620ms var(--ease-out),
+    transform 620ms var(--ease-out);
 }
 
 [data-reveal].is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 /* Responsive Breakpoints */
@@ -1726,7 +1867,11 @@ h1, h2, h3, h4, p, dl, dd, dt {
   .repo-skeleton,
   .psycho-float-group,
   .psycho-body,
-  .psycho-ground-shadow {
+  .psycho-ground-shadow,
+  .cyclo-halo,
+  .cyclo-core-ring,
+  .cyclo-antenna-led,
+  .cyclo-thruster-glow {
     animation: none;
   }
 
@@ -1740,8 +1885,21 @@ h1, h2, h3, h4, p, dl, dd, dt {
   .editorial-frame,
   .project-preview img,
   .portrait-frame,
-  .portrait-media img {
+  .portrait-media img,
+  .section::after {
     transition: none;
+  }
+
+  .editorial-grid-bg,
+  .hero-content,
+  .hero-aside,
+  .project-preview img {
+    transform: none !important;
+  }
+
+  .editorial-frame::before,
+  .site-header::after {
+    display: none;
   }
 }
 

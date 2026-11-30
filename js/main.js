@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initTypingEffect();
   initNavigation();
   initScrollReveal();
+  initPremiumDepthAndMotion();
   initProjectPlaceholders();
   initResumeModal();
   initGitHubShowcase("codex-rishabh");
@@ -216,6 +217,111 @@ function initScrollReveal() {
   );
 
   items.forEach((item) => observer.observe(item));
+}
+
+/* --------------------------------------------------------------------------
+   4B. Subtle Scroll Parallax, Section Transitions & Depth Effects
+   -------------------------------------------------------------------------- */
+function initPremiumDepthAndMotion() {
+  const root = document.documentElement;
+  const sections = Array.from(document.querySelectorAll("main > section"));
+  const previewImgs = Array.from(document.querySelectorAll(".project-preview img"));
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if ("IntersectionObserver" in window && sections.length > 0) {
+    const sectionObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-in-view");
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
+    );
+    sections.forEach((section) => sectionObserver.observe(section));
+  } else {
+    sections.forEach((section) => section.classList.add("is-in-view"));
+  }
+
+  // Stagger sibling reveal items cleanly inside grids
+  document.querySelectorAll(".skills-matrix, .projects-editorial").forEach((group) => {
+    Array.from(group.children).forEach((child, idx) => {
+      if (child.hasAttribute("data-reveal") && !child.hasAttribute("data-reveal-delay")) {
+        child.setAttribute("data-reveal-delay", String(Math.min(idx * 70, 280)));
+      }
+    });
+  });
+
+  if (reducedMotion) return;
+
+  // Ambient hover sheen tracking on editorial frames (desktop fine pointer only)
+  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.addEventListener(
+      "pointermove",
+      (event) => {
+        const target = event.target instanceof Element ? event.target.closest(".editorial-frame") : null;
+        if (!target) return;
+        const rect = target.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        target.style.setProperty("--card-mx", `${(event.clientX - rect.left).toFixed(1)}px`);
+        target.style.setProperty("--card-my", `${(event.clientY - rect.top).toFixed(1)}px`);
+      },
+      { passive: true }
+    );
+  }
+
+  let ticking = false;
+  let smoothScrollY = window.scrollY || 0;
+
+  function applyDepthFrame() {
+    const targetY = window.scrollY || window.pageYOffset || 0;
+    const isDesktop = window.innerWidth >= 960;
+    const viewH = window.innerHeight || 800;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - viewH);
+    const progress = Math.max(0, Math.min(1, targetY / maxScroll));
+
+    smoothScrollY += (targetY - smoothScrollY) * 0.22;
+    if (Math.abs(targetY - smoothScrollY) < 0.35) {
+      smoothScrollY = targetY;
+    }
+
+    const gridOffset = Math.max(-44, Math.min(44, -smoothScrollY * 0.038));
+    const heroProgress = Math.min(smoothScrollY, 520);
+    const contentDepth = isDesktop ? heroProgress * -0.045 : heroProgress * -0.02;
+    const asideDepth = isDesktop ? heroProgress * 0.032 : 0;
+
+    root.style.setProperty("--scroll-progress", progress.toFixed(4));
+    root.style.setProperty("--grid-parallax", `${gridOffset.toFixed(2)}px`);
+    root.style.setProperty("--hero-content-parallax", `${contentDepth.toFixed(2)}px`);
+    root.style.setProperty("--hero-aside-parallax", `${asideDepth.toFixed(2)}px`);
+
+    for (let i = 0; i < previewImgs.length; i++) {
+      const img = previewImgs[i];
+      const box = img.parentElement ? img.parentElement.getBoundingClientRect() : null;
+      if (!box || box.bottom < -60 || box.top > viewH + 60) continue;
+      const centerRatio = (box.top + box.height * 0.5 - viewH * 0.5) / viewH;
+      const shift = Math.max(-12, Math.min(12, centerRatio * -16));
+      img.style.setProperty("--preview-parallax", `${shift.toFixed(2)}px`);
+    }
+
+    if (Math.abs(targetY - smoothScrollY) >= 0.35) {
+      window.requestAnimationFrame(applyDepthFrame);
+    } else {
+      ticking = false;
+    }
+  }
+
+  function requestDepthUpdate() {
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(applyDepthFrame);
+    }
+  }
+
+  window.addEventListener("scroll", requestDepthUpdate, { passive: true });
+  window.addEventListener("resize", requestDepthUpdate, { passive: true });
+  applyDepthFrame();
 }
 
 /* --------------------------------------------------------------------------
@@ -1411,14 +1517,23 @@ function initPinkCursorTrail() {
 }
 
 /* --------------------------------------------------------------------------
-   9. Energetic 3D Psycho-Style Character Idle, Gaze, Expression & Blink Animation
+   9. Continuously Active 3D Psycho-Style Character Idle, Mood, Gesture & Gaze Engine
    -------------------------------------------------------------------------- */
 function initPsychoCharacter() {
   const stage = document.getElementById("psycho-companion");
+  const floatGroup = document.getElementById("psycho-float-group");
   const head = document.getElementById("psycho-head");
   const body = document.getElementById("psycho-body");
+  const armLeft = document.getElementById("psycho-arm-l");
+  const armRight = document.getElementById("psycho-arm-r");
+  const eyeLeft = document.getElementById("psycho-eye-l");
+  const eyeRight = document.getElementById("psycho-eye-r");
+  const browLeft = document.getElementById("psycho-brow-l");
+  const browRight = document.getElementById("psycho-brow-r");
   const brows = document.getElementById("psycho-brows");
   const mouth = document.getElementById("psycho-mouth");
+  const blush = document.getElementById("phylo-blush");
+  const wings = document.getElementById("phylo-wings");
   const pupilLeft = document.getElementById("psycho-pupil-l");
   const pupilRight = document.getElementById("psycho-pupil-r");
   if (!stage || !head || !pupilLeft || !pupilRight) return;
@@ -1428,36 +1543,284 @@ function initPsychoCharacter() {
   }
 
   const gazePoints = [
-    { x: -4.8, y: 0 },     // crisp left
-    { x: 4.8, y: 0 },      // crisp right
-    { x: -3.6, y: -2.2 },  // confident up-left
-    { x: 4.0, y: -1.8 },   // confident up-right
-    { x: 0, y: -3.2 },     // look up
-    { x: 3.4, y: 2.2 },    // down-right
+    { x: -4.9, y: 0.2 },   // crisp left
+    { x: 4.9, y: 0.1 },    // crisp right
+    { x: -3.8, y: -2.5 },  // curious up-left
+    { x: 4.1, y: -2.1 },   // curious up-right
+    { x: 0.2, y: -3.4 },   // peek up
+    { x: -3.2, y: 2.3 },   // check down-left
+    { x: 3.6, y: 2.4 },    // check down-right
     { x: 0, y: 0 }         // center lock
   ];
+
+  // Unpredictable varied behaviors so the companion never looks frozen or repetitive
+  const activities = [
+    {
+      name: "curious-scan",
+      headTilt: 3.0,
+      bodyTilt: 1.2,
+      hopAmp: 2.0,
+      armL: 3,
+      armR: -3,
+      browLY: -0.7,
+      browRY: 0.9,
+      browLRot: -2,
+      browRRot: 3,
+      eyeYL: 1.0,
+      eyeYR: 1.0,
+      pupilScale: 1.02,
+      mouthSX: 1.0,
+      mouthSY: 1.0,
+      mouthRot: 0,
+      wave: "none"
+    },
+    {
+      name: "cheeky-wave",
+      headTilt: -7.5,
+      bodyTilt: -2.8,
+      hopAmp: 3.6,
+      armL: -7,
+      armR: -38,
+      browLY: -2.6,
+      browRY: -3.1,
+      browLRot: -7,
+      browRRot: 8,
+      eyeYL: 1.08,
+      eyeYR: 1.08,
+      pupilScale: 1.08,
+      mouthSX: 1.12,
+      mouthSY: 1.16,
+      mouthRot: -4,
+      wave: "right"
+    },
+    {
+      name: "skeptical-sideeye",
+      headTilt: 7.8,
+      bodyTilt: 2.5,
+      hopAmp: 1.2,
+      armL: 8,
+      armR: -10,
+      browLY: -2.9,
+      browRY: 2.4,
+      browLRot: -8,
+      browRRot: -9,
+      eyeYL: 1.06,
+      eyeYR: 0.62,
+      pupilScale: 0.92,
+      mouthSX: 0.94,
+      mouthSY: 0.88,
+      mouthRot: 7,
+      wave: "none"
+    },
+    {
+      name: "mysterious-ponder",
+      headTilt: -8.2,
+      bodyTilt: -2.2,
+      hopAmp: 1.4,
+      armL: 10,
+      armR: -44,
+      browLY: 1.5,
+      browRY: -2.5,
+      browLRot: 6,
+      browRRot: -7,
+      eyeYL: 0.78,
+      eyeYR: 0.78,
+      pupilScale: 0.95,
+      mouthSX: 0.88,
+      mouthSY: 0.85,
+      mouthRot: -6,
+      wave: "ponder"
+    },
+    {
+      name: "hyper-hop",
+      headTilt: -3.8,
+      bodyTilt: 1.8,
+      hopAmp: 5.8,
+      armL: -20,
+      armR: 20,
+      browLY: -3.0,
+      browRY: -2.7,
+      browLRot: -6,
+      browRRot: 6,
+      eyeYL: 1.1,
+      eyeYR: 1.1,
+      pupilScale: 1.1,
+      mouthSX: 1.14,
+      mouthSY: 1.2,
+      mouthRot: -2,
+      wave: "both"
+    },
+    {
+      name: "hood-peek",
+      headTilt: 5.4,
+      bodyTilt: 3.0,
+      hopAmp: 1.0,
+      armL: 16,
+      armR: -16,
+      browLY: 2.3,
+      browRY: 2.3,
+      browLRot: 8,
+      browRRot: -8,
+      eyeYL: 0.66,
+      eyeYR: 0.66,
+      pupilScale: 0.9,
+      mouthSX: 0.98,
+      mouthSY: 0.84,
+      mouthRot: 3,
+      wave: "none"
+    },
+    {
+      name: "shocked-perk",
+      headTilt: -2.4,
+      bodyTilt: 0.6,
+      hopAmp: 4.2,
+      armL: -24,
+      armR: 24,
+      browLY: -4.0,
+      browRY: -4.0,
+      browLRot: -10,
+      browRRot: 10,
+      eyeYL: 1.16,
+      eyeYR: 1.16,
+      pupilScale: 1.16,
+      mouthSX: 0.64,
+      mouthSY: 1.44,
+      mouthRot: 0,
+      wave: "none"
+    },
+    {
+      name: "shoulder-shrug",
+      headTilt: 9.6,
+      bodyTilt: -3.2,
+      hopAmp: 2.4,
+      armL: -26,
+      armR: 26,
+      browLY: -2.2,
+      browRY: 1.6,
+      browLRot: -8,
+      browRRot: 7,
+      eyeYL: 0.94,
+      eyeYR: 0.98,
+      pupilScale: 1.0,
+      mouthSX: 0.92,
+      mouthSY: 0.95,
+      mouthRot: 8,
+      wave: "shrug"
+    },
+    {
+      name: "playful-wiggle",
+      headTilt: -6.2,
+      bodyTilt: 2.8,
+      hopAmp: 3.2,
+      armL: -18,
+      armR: 18,
+      browLY: -1.8,
+      browRY: -1.8,
+      browLRot: 5,
+      browRRot: -5,
+      eyeYL: 1.04,
+      eyeYR: 1.04,
+      pupilScale: 1.06,
+      mouthSX: 1.12,
+      mouthSY: 1.08,
+      mouthRot: -5,
+      wave: "wiggle"
+    },
+    {
+      name: "stealth-scan",
+      headTilt: -9.4,
+      bodyTilt: -3.0,
+      hopAmp: 1.5,
+      armL: 12,
+      armR: -8,
+      browLY: 1.0,
+      browRY: -2.4,
+      browLRot: 5,
+      browRRot: -10,
+      eyeYL: 0.84,
+      eyeYR: 0.84,
+      pupilScale: 0.94,
+      mouthSX: 1.05,
+      mouthSY: 0.92,
+      mouthRot: 4,
+      wave: "none"
+    }
+  ];
+
+  let currentActivity = activities[0];
+  let recentHistory = [0];
 
   let targetEyeX = 0;
   let targetEyeY = 0;
   let curEyeX = 0;
   let curEyeY = 0;
+
   let curHeadRot = 0;
   let curBodyRot = 0;
+  let curHopAmp = 2.0;
+  let curArmL = 0;
+  let curArmR = 0;
+  let curBrowLY = 0;
+  let curBrowRY = 0;
+  let curBrowLRot = 0;
+  let curBrowRRot = 0;
+  let curEyeScaleYL = 1;
+  let curEyeScaleYR = 1;
+  let curPupilScale = 1;
+  let curMouthSX = 1;
+  let curMouthSY = 1;
+  let curMouthRot = 0;
+  let curFloatBurst = 0;
+
   let gazeIndex = 0;
   let isVisible = true;
   let pointerPeekUntil = 0;
+  let hopBoostUntil = 0;
   let rafId = 0;
   let gazeTimerId = 0;
   let blinkTimerId = 0;
+  let activityTimerId = 0;
+
+  function triggerActivityByName(name) {
+    const idx = activities.findIndex((item) => item.name === name);
+    if (idx === -1) return;
+    recentHistory = [recentHistory[recentHistory.length - 1] ?? 0, idx];
+    currentActivity = activities[idx];
+    hopBoostUntil = performance.now() + 950;
+  }
+
+  function scheduleNextActivity() {
+    window.clearTimeout(activityTimerId);
+    const delay = 1450 + Math.random() * 2350;
+    activityTimerId = window.setTimeout(() => {
+      if (isVisible) {
+        const candidates = activities
+          .map((_, idx) => idx)
+          .filter((idx) => !recentHistory.includes(idx));
+        const pool = candidates.length > 0 ? candidates : [0, 1, 2];
+        const nextIdx = pool[Math.floor(Math.random() * pool.length)];
+        recentHistory = [recentHistory[recentHistory.length - 1] ?? 0, nextIdx];
+        currentActivity = activities[nextIdx];
+        if (
+          currentActivity.name === "hyper-hop" ||
+          currentActivity.name === "shocked-perk" ||
+          Math.random() < 0.25
+        ) {
+          hopBoostUntil = performance.now() + 900;
+        }
+      }
+      scheduleNextActivity();
+    }, delay);
+  }
 
   function scheduleNextGaze() {
     window.clearTimeout(gazeTimerId);
-    const delay = 1150 + Math.random() * 1450;
+    const delay = 620 + Math.random() * 1380;
     gazeTimerId = window.setTimeout(() => {
       if (isVisible && performance.now() > pointerPeekUntil) {
-        gazeIndex = (gazeIndex + 1 + Math.floor(Math.random() * 2)) % gazePoints.length;
-        targetEyeX = gazePoints[gazeIndex].x;
-        targetEyeY = gazePoints[gazeIndex].y;
+        gazeIndex = (gazeIndex + 1 + Math.floor(Math.random() * 4)) % gazePoints.length;
+        targetEyeX = gazePoints[gazeIndex].x + (Math.random() - 0.5) * 0.9;
+        targetEyeY = gazePoints[gazeIndex].y + (Math.random() - 0.5) * 0.7;
       }
       scheduleNextGaze();
     }, delay);
@@ -1465,18 +1828,22 @@ function initPsychoCharacter() {
 
   function triggerBlink(allowDouble = true) {
     if (!isVisible) return;
-    stage.classList.add("is-blinking");
+    const isWink = allowDouble && Math.random() < 0.2;
+    const className = isWink ? "is-winking" : "is-blinking";
+    const holdMs = isWink ? 210 : 90 + Math.random() * 50;
+
+    stage.classList.add(className);
     window.setTimeout(() => {
-      stage.classList.remove("is-blinking");
-      if (allowDouble && Math.random() < 0.28) {
-        window.setTimeout(() => triggerBlink(false), 150);
+      stage.classList.remove(className);
+      if (allowDouble && !isWink && Math.random() < 0.3) {
+        window.setTimeout(() => triggerBlink(false), 135);
       }
-    }, 115);
+    }, holdMs);
   }
 
   function scheduleNextBlink() {
     window.clearTimeout(blinkTimerId);
-    const delay = 2200 + Math.random() * 2600;
+    const delay = 1200 + Math.random() * 2650;
     blinkTimerId = window.setTimeout(() => {
       triggerBlink(true);
       scheduleNextBlink();
@@ -1489,66 +1856,239 @@ function initPsychoCharacter() {
       return;
     }
 
-    curEyeX += (targetEyeX - curEyeX) * 0.11;
-    curEyeY += (targetEyeY - curEyeY) * 0.11;
+    curEyeX += (targetEyeX - curEyeX) * 0.14;
+    curEyeY += (targetEyeY - curEyeY) * 0.14;
 
-    const energeticSway = Math.sin(now * 0.0017) * 2.3;
-    const bounceWave = Math.sin(now * 0.0024);
-    const targetHeadRot = curEyeX * 0.88 + energeticSway;
-    const targetBodyRot = curEyeX * 0.26 - energeticSway * 0.45;
-    curHeadRot += (targetHeadRot - curHeadRot) * 0.085;
+    const act = currentActivity;
+    // Non-harmonic organic multi-frequency waves prevent robotic looping
+    const organicSway =
+      Math.sin(now * 0.00167) * 2.1 +
+      Math.sin(now * 0.00293) * 1.15 +
+      Math.cos(now * 0.00089) * 0.9;
+    const bounceWave = Math.sin(now * 0.0034) + 0.35 * Math.sin(now * 0.0053);
+
+    curHopAmp += (act.hopAmp - curHopAmp) * 0.07;
+    const hopOffset =
+      now < hopBoostUntil ? -Math.abs(Math.sin(now * 0.0115)) * 7.2 : bounceWave * curHopAmp;
+    curFloatBurst += (hopOffset - curFloatBurst) * 0.13;
+
+    const wiggleLean = act.wave === "wiggle" ? Math.sin(now * 0.015) * 6.5 : 0;
+    const targetHeadRot = curEyeX * 0.95 + organicSway + act.headTilt + wiggleLean;
+    const targetBodyRot = curEyeX * 0.28 - organicSway * 0.42 + act.bodyTilt - wiggleLean * 0.5;
+    curHeadRot += (targetHeadRot - curHeadRot) * 0.09;
     curBodyRot += (targetBodyRot - curBodyRot) * 0.075;
 
-    const headOffsetX = curEyeX * 0.42;
-    const headOffsetY = curEyeY * 0.34 + bounceWave * 1.8;
+    let armLWave = Math.sin(now * 0.0027) * 3.5;
+    let armRWave = Math.cos(now * 0.0029) * 3.5;
+    if (act.wave === "right") {
+      armRWave = Math.sin(now * 0.017) * 22;
+    } else if (act.wave === "both" || act.wave === "wiggle") {
+      armLWave = Math.sin(now * 0.014) * 14;
+      armRWave = -armLWave;
+    } else if (act.wave === "ponder") {
+      armRWave = Math.sin(now * 0.005) * 5;
+    } else if (act.wave === "shrug") {
+      armLWave = Math.sin(now * 0.008) * 6;
+      armRWave = -armLWave;
+    }
 
-    pupilLeft.setAttribute("transform", `translate(${curEyeX.toFixed(2)}, ${curEyeY.toFixed(2)})`);
-    pupilRight.setAttribute("transform", `translate(${curEyeX.toFixed(2)}, ${curEyeY.toFixed(2)})`);
+    curArmL += (act.armL + armLWave - curArmL) * 0.12;
+    curArmR += (act.armR + armRWave - curArmR) * 0.14;
+
+    curBrowLY += (act.browLY - curBrowLY) * 0.11;
+    curBrowRY += (act.browRY - curBrowRY) * 0.11;
+    curBrowLRot += (act.browLRot - curBrowLRot) * 0.11;
+    curBrowRRot += (act.browRRot - curBrowRRot) * 0.11;
+    curEyeScaleYL += (act.eyeYL - curEyeScaleYL) * 0.12;
+    curEyeScaleYR += (act.eyeYR - curEyeScaleYR) * 0.12;
+    curPupilScale += (act.pupilScale - curPupilScale) * 0.12;
+    curMouthSX += (act.mouthSX - curMouthSX) * 0.11;
+    curMouthSY += (act.mouthSY - curMouthSY) * 0.11;
+    curMouthRot += (act.mouthRot - curMouthRot) * 0.11;
+
+    const headOffsetX = curEyeX * 0.48;
+    const headOffsetY = curEyeY * 0.38 + curFloatBurst * 0.65;
+
+    pupilLeft.setAttribute(
+      "transform",
+      `translate(${curEyeX.toFixed(2)}, ${curEyeY.toFixed(2)}) translate(72 84) scale(${curPupilScale.toFixed(3)}) translate(-72 -84)`
+    );
+    pupilRight.setAttribute(
+      "transform",
+      `translate(${curEyeX.toFixed(2)}, ${curEyeY.toFixed(2)}) translate(108 84) scale(${curPupilScale.toFixed(3)}) translate(-108 -84)`
+    );
+
+    if (eyeLeft) {
+      eyeLeft.setAttribute(
+        "transform",
+        `translate(72 84) scale(1, ${curEyeScaleYL.toFixed(3)}) translate(-72 -84)`
+      );
+    }
+    if (eyeRight) {
+      eyeRight.setAttribute(
+        "transform",
+        `translate(108 84) scale(1, ${curEyeScaleYR.toFixed(3)}) translate(-108 -84)`
+      );
+    }
+
     head.setAttribute(
       "transform",
       `translate(${headOffsetX.toFixed(2)}, ${headOffsetY.toFixed(2)}) rotate(${curHeadRot.toFixed(2)} 90 112)`
     );
 
     if (body) {
-      const bodyOffsetX = (curEyeX * 0.14).toFixed(2);
-      body.setAttribute("transform", `translate(${bodyOffsetX}, 0) rotate(${curBodyRot.toFixed(2)} 90 168)`);
+      const bodyOffsetX = (curEyeX * 0.18).toFixed(2);
+      const bodyOffsetY = (curFloatBurst * 0.25).toFixed(2);
+      body.setAttribute(
+        "transform",
+        `translate(${bodyOffsetX}, ${bodyOffsetY}) rotate(${curBodyRot.toFixed(2)} 90 168)`
+      );
     }
 
+    if (floatGroup) {
+      floatGroup.setAttribute("transform", `translate(0, ${(curFloatBurst * 0.45).toFixed(2)})`);
+    }
+
+    if (armLeft) {
+      armLeft.setAttribute("transform", `rotate(${curArmL.toFixed(2)} 51 126)`);
+    }
+    if (armRight) {
+      armRight.setAttribute("transform", `rotate(${curArmR.toFixed(2)} 129 126)`);
+    }
+
+    if (browLeft) {
+      browLeft.setAttribute(
+        "transform",
+        `translate(0, ${(curBrowLY + curEyeY * 0.22).toFixed(2)}) rotate(${curBrowLRot.toFixed(2)} 70 69)`
+      );
+    }
+    if (browRight) {
+      browRight.setAttribute(
+        "transform",
+        `translate(0, ${(curBrowRY + curEyeY * 0.22).toFixed(2)}) rotate(${curBrowRRot.toFixed(2)} 110 69)`
+      );
+    }
     if (brows) {
-      const browLift = (-Math.abs(curEyeX) * 0.18 + curEyeY * 0.35 + bounceWave * 0.85).toFixed(2);
-      const browTilt = (curEyeX * 0.55).toFixed(2);
-      brows.setAttribute("transform", `translate(0, ${browLift}) rotate(${browTilt} 90 70)`);
+      brows.setAttribute("transform", `translate(${(curEyeX * 0.16).toFixed(2)}, 0)`);
     }
 
     if (mouth) {
-      const smirkShift = (curEyeX * 0.15).toFixed(2);
-      const smirkLift = (Math.cos(now * 0.0021) * 0.7).toFixed(2);
-      mouth.setAttribute("transform", `translate(${smirkShift}, ${smirkLift})`);
+      const smirkShift = (curEyeX * 0.16).toFixed(2);
+      const smirkLift = (Math.cos(now * 0.0024) * 0.7).toFixed(2);
+      mouth.setAttribute(
+        "transform",
+        `translate(${smirkShift}, ${smirkLift}) translate(90 101) rotate(${curMouthRot.toFixed(2)}) scale(${curMouthSX.toFixed(3)}, ${curMouthSY.toFixed(3)}) translate(-90 -101)`
+      );
+    }
+
+    if (wings) {
+      const wingScale = (1 + Math.abs(curFloatBurst) * 0.014 + (act.wave !== "none" ? 0.04 : 0)).toFixed(3);
+      wings.setAttribute("transform", `translate(90 128) scale(${wingScale}, 1) translate(-90 -128)`);
+    }
+
+    if (blush) {
+      const isCuteMood =
+        act.name === "cheeky-wave" ||
+        act.name === "hyper-hop" ||
+        act.name === "playful-wiggle" ||
+        act.name === "shocked-perk";
+      blush.setAttribute("opacity", isCuteMood ? "1" : "0.62");
     }
 
     rafId = window.requestAnimationFrame(tick);
   }
 
-  const heroSection = document.getElementById("home");
-  if (heroSection) {
-    heroSection.addEventListener(
-      "pointermove",
-      (event) => {
-        if (event.pointerType && event.pointerType !== "mouse") return;
-        const rect = stage.getBoundingClientRect();
-        if (rect.width === 0) return;
-        const cx = rect.left + rect.width * 0.5;
-        const cy = rect.top + rect.height * 0.38;
-        const nx = Math.max(-1, Math.min(1, (event.clientX - cx) / 280));
-        const ny = Math.max(-1, Math.min(1, (event.clientY - cy) / 230));
-        targetEyeX = nx * 5.0;
-        targetEyeY = ny * 3.5;
-        pointerPeekUntil = performance.now() + 1400;
-      },
-      { passive: true }
-    );
+  let lastPointerPos = null;
+  let lastScrollPeekY = window.scrollY || 0;
+
+  function trackPointerCoordinates(clientX, clientY) {
+    if (!isVisible) return;
+    const rect = stage.getBoundingClientRect();
+    if (rect.width === 0) return;
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.38;
+    const nx = Math.max(-1, Math.min(1, (clientX - cx) / 280));
+    const ny = Math.max(-1, Math.min(1, (clientY - cy) / 230));
+    targetEyeX = nx * 4.8;
+    targetEyeY = ny * 3.4;
+    pointerPeekUntil = performance.now() + 1450;
+
+    if (lastPointerPos) {
+      const moveDist = Math.hypot(clientX - lastPointerPos.x, clientY - lastPointerPos.y);
+      const nearCyclo = Math.hypot(clientX - cx, clientY - cy) < 220;
+      if (moveDist > 42 && nearCyclo && performance.now() > hopBoostUntil) {
+        hopBoostUntil = performance.now() + 550;
+      }
+    }
+    lastPointerPos = { x: clientX, y: clientY };
   }
 
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!isVisible) return;
+      const curY = window.scrollY || 0;
+      const dy = curY - lastScrollPeekY;
+      lastScrollPeekY = curY;
+      if (Math.abs(dy) < 4) return;
+      targetEyeY = Math.max(-3.2, Math.min(3.2, dy > 0 ? 2.6 : -2.6));
+      pointerPeekUntil = performance.now() + 750;
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    "pointermove",
+    (event) => {
+      trackPointerCoordinates(event.clientX, event.clientY);
+    },
+    { passive: true }
+  );
+
+  // Passive tap/click reaction if the user pokes near the character (keeps pointer-events: none!)
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      trackPointerCoordinates(event.clientX, event.clientY);
+      if (!isVisible) return;
+      const rect = stage.getBoundingClientRect();
+      if (
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom
+      ) {
+        const reactions = ["cheeky-wave", "shocked-perk", "hyper-hop", "playful-wiggle"];
+        triggerActivityByName(reactions[Math.floor(Math.random() * reactions.length)]);
+        triggerBlink(true);
+      }
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    "touchstart",
+    (event) => {
+      const touch = event.changedTouches?.[0] || event.touches?.[0];
+      if (touch) {
+        trackPointerCoordinates(touch.clientX, touch.clientY);
+      }
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    "touchmove",
+    (event) => {
+      const touch = event.touches?.[0];
+      if (touch) {
+        trackPointerCoordinates(touch.clientX, touch.clientY);
+      }
+    },
+    { passive: true }
+  );
+
+  const heroSection = document.getElementById("home");
   if ("IntersectionObserver" in window && heroSection) {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -1567,6 +2107,7 @@ function initPsychoCharacter() {
     observer.observe(heroSection);
   }
 
+  scheduleNextActivity();
   scheduleNextGaze();
   scheduleNextBlink();
   rafId = window.requestAnimationFrame(tick);
