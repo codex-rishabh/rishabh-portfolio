@@ -840,12 +840,10 @@ function initSendEmailForm() {
 }
 
 /* --------------------------------------------------------------------------
-   8. Multicolor Neon Cursor & Mobile Touch Pointer Trail Animation
+   8. Multicolor Neon Cursor & Continuous Mobile Finger-Ribbon Animation
    -------------------------------------------------------------------------- */
 function initPinkCursorTrail() {
   const canvas = document.getElementById("cursor-trail");
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
   if (!canvas) {
     return;
   }
@@ -857,11 +855,9 @@ function initPinkCursorTrail() {
   }
 
   const maxAgeMs = 420;
-  const maxTouchAgeMs = 560;
-  const particleMaxAgeMs = 500;
-  const maxParticles = prefersReducedMotion ? 0 : 36;
+  const maxTouchAgeMs = 820;
+  const maxTouchPoints = 150;
   const points = [];
-  const particles = [];
 
   let width = 0;
   let height = 0;
@@ -881,7 +877,6 @@ function initPinkCursorTrail() {
   let activeTouchId = null;
   let lastTouchAt = 0;
   let lastMouseAt = 0;
-  let lastHoldParticleAt = 0;
   let lastFrameAt = performance.now();
   let lastScrollX = window.scrollX || window.pageXOffset || 0;
   let lastScrollY = window.scrollY || window.pageYOffset || 0;
@@ -900,19 +895,14 @@ function initPinkCursorTrail() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function spawnRipple(x, y, rippleHue, isTouch = false) {
+  function spawnRipple(x, y, rippleHue) {
     const ripple = document.createElement("span");
     const h = rippleHue.toFixed(1);
     ripple.className = "cursor-ripple";
     ripple.style.left = `${x}px`;
     ripple.style.top = `${y}px`;
-    if (isTouch) {
-      ripple.style.width = "20px";
-      ripple.style.height = "20px";
-      ripple.style.borderWidth = "3px";
-    }
-    ripple.style.borderColor = `hsla(${h}, 100%, ${isTouch ? "48%" : "52%"}, 0.96)`;
-    ripple.style.boxShadow = `0 0 ${isTouch ? "24px" : "18px"} hsla(${h}, 100%, 48%, 0.84)`;
+    ripple.style.borderColor = `hsla(${h}, 100%, 52%, 0.96)`;
+    ripple.style.boxShadow = `0 0 18px hsla(${h}, 100%, 48%, 0.84)`;
     document.body.appendChild(ripple);
 
     const cleanup = () => ripple.remove();
@@ -920,54 +910,64 @@ function initPinkCursorTrail() {
     window.setTimeout(cleanup, 420);
   }
 
-  function spawnTouchParticles(x, y, baseHue, count, now) {
-    if (maxParticles <= 0) return;
-    for (let i = 0; i < count; i++) {
-      if (particles.length >= maxParticles) {
-        particles.shift();
-      }
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 0.45 + Math.random() * 1.55;
-      particles.push({
-        x: x + (Math.random() - 0.5) * 8,
-        y: y + (Math.random() - 0.5) * 8,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 0.16,
-        radius: 2.6 + Math.random() * 3.6,
-        hue: (baseHue + (Math.random() - 0.5) * 48 + 360) % 360,
-        born: now
-      });
+  function trimTouchPoints() {
+    while (points.length > maxTouchPoints) {
+      points.shift();
     }
   }
 
-  function pushTouchSample(x, y, now, breakBefore = false) {
-    const dx = x - headX;
-    const dy = y - headY;
+  function appendInterpolatedPath(fromX, fromY, toX, toY, now) {
+    const dx = toX - fromX;
+    const dy = toY - fromY;
     const dist = Math.hypot(dx, dy);
+    if (dist < 1.0) return;
 
+    const steps = Math.min(28, Math.max(1, Math.ceil(dist / 5)));
+    const stepDist = dist / steps;
+    const stepHue = Math.min(8, Math.max(1.1, stepDist * 0.55));
+
+    for (let s = 1; s <= steps; s++) {
+      const ratio = s / steps;
+      hue = (hue + stepHue) % 360;
+      points.push({
+        x: fromX + dx * ratio,
+        y: fromY + dy * ratio,
+        t: now,
+        hue,
+        touch: true,
+        breakBefore: false
+      });
+    }
+    trimTouchPoints();
+  }
+
+  function startTouchStroke(x, y, now) {
+    targetX = x;
+    targetY = y;
+    headX = x;
+    headY = y;
+    hue = (hue + 67) % 360;
+    points.push({ x: headX, y: headY, t: now, hue, touch: true, breakBefore: true });
+    trimTouchPoints();
+  }
+
+  function pushTouchSample(x, y, now) {
     targetX = x;
     targetY = y;
 
-    if (breakBefore) {
-      headX = x;
-      headY = y;
-      points.push({ x: headX, y: headY, t: now, hue, touch: true, breakBefore: true });
-      if (points.length > 52) points.shift();
+    const last = points[points.length - 1];
+    if (!last || !last.touch) {
+      startTouchStroke(x, y, now);
       return;
     }
 
-    if (dist >= 1.5) {
-      headX += dx * 0.72;
-      headY += dy * 0.72;
-      hue = (hue + Math.min(22, Math.max(4.6, dist * 0.48))) % 360;
-      const last = points[points.length - 1];
-      if (!last || last.breakBefore || Math.hypot(headX - last.x, headY - last.y) >= 2.2) {
-        points.push({ x: headX, y: headY, t: now, hue, touch: true, breakBefore: false });
-        if (points.length > 52) points.shift();
-        if (dist >= 4) {
-          spawnTouchParticles(headX, headY, hue, dist > 20 ? 2 : 1, now);
-        }
-      }
+    const fromX = headX;
+    const fromY = headY;
+    const dist = Math.hypot(x - fromX, y - fromY);
+    if (dist >= 1.0) {
+      appendInterpolatedPath(fromX, fromY, x, y, now);
+      headX = x;
+      headY = y;
     }
   }
 
@@ -997,39 +997,24 @@ function initPinkCursorTrail() {
           if (points.length > 46) points.shift();
         }
       }
-    } else if (inputMode === "touch" && (isTouchActive || isScrollTracking)) {
-      const dx = targetX - headX;
-      const dy = targetY - headY;
-      const dist = Math.hypot(dx, dy);
-
-      if (dist >= 0.8) {
-        headX += dx * 0.68;
-        headY += dy * 0.68;
-        hue = (hue + Math.min(20, Math.max(4.4, dist * 0.46))) % 360;
-        const last = points[points.length - 1];
-        if (!last || last.breakBefore || Math.hypot(headX - last.x, headY - last.y) >= 2.2) {
-          points.push({ x: headX, y: headY, t: now, hue, touch: true, breakBefore: false });
-          if (points.length > 52) points.shift();
-          if (dist >= 5) {
-            spawnTouchParticles(headX, headY, hue, 1, now);
-          }
-        }
-      } else if (isTouchHeld) {
-        // Subtle pulsing color-shifting glow while finger stays in one place
+    } else if (inputMode === "touch" && (isTouchActive || isScrollTracking || physicalTouchDown)) {
+      const dist = Math.hypot(targetX - headX, targetY - headY);
+      if (dist >= 1.0) {
+        appendInterpolatedPath(headX, headY, targetX, targetY, now);
+        headX = targetX;
+        headY = targetY;
+      } else if (isTouchHeld || physicalTouchDown) {
+        // Stationary hold: continuously cycle rich colors on the live finger glow
         hue = (hue + dt * 0.12) % 360;
-        if (now - lastHoldParticleAt >= 90) {
-          lastHoldParticleAt = now;
-          spawnTouchParticles(headX, headY, hue, 1, now);
-        }
       }
 
-      if (isScrollTracking && !isTouchActive && now - lastTouchAt > 650) {
+      if (isScrollTracking && !isTouchActive && !physicalTouchDown && now - lastTouchAt > 650) {
         isScrollTracking = false;
       }
     }
 
-    if (inputMode === "touch" && (isTouchHeld || isTouchActive)) {
-      holdStrength += (1 - holdStrength) * 0.22;
+    if (inputMode === "touch" && (isTouchHeld || isTouchActive || physicalTouchDown)) {
+      holdStrength += (1 - holdStrength) * 0.24;
     } else {
       holdStrength *= 0.86;
       if (holdStrength < 0.02) holdStrength = 0;
@@ -1037,12 +1022,6 @@ function initPinkCursorTrail() {
 
     while (points.length > 0 && now - points[0].t > (points[0].touch ? maxTouchAgeMs : maxAgeMs)) {
       points.shift();
-    }
-
-    for (let i = particles.length - 1; i >= 0; i--) {
-      if (now - particles[i].born > particleMaxAgeMs) {
-        particles.splice(i, 1);
-      }
     }
 
     ctx.clearRect(0, 0, width, height);
@@ -1065,26 +1044,26 @@ function initPinkCursorTrail() {
         const ageLimit = p1.touch ? maxTouchAgeMs : maxAgeMs;
         const life = Math.max(0, 1 - (now - p1.t) / ageLimit);
         const progress = i / (points.length - 1);
-        const alpha = Math.pow(life, 1.2) * (0.3 + 0.7 * progress);
+        const alpha = Math.pow(life, 1.15) * (0.28 + 0.72 * progress);
         const pointHue = p1.hue.toFixed(1);
         const innerHue = ((p1.hue + 28) % 360).toFixed(1);
 
         if (p1.touch) {
-          const touchWidth = 5.0 + 9.6 * progress * life;
+          const touchWidth = 5.4 + 10.2 * progress * life;
 
           ctx.beginPath();
           ctx.moveTo(prevMidX, prevMidY);
           ctx.quadraticCurveTo(p1.x, p1.y, midX, midY);
-          ctx.strokeStyle = `hsla(${pointHue}, 100%, 40%, ${(alpha * 0.38).toFixed(3)})`;
-          ctx.lineWidth = touchWidth * 1.9;
+          ctx.strokeStyle = `hsla(${pointHue}, 100%, 38%, ${(alpha * 0.36).toFixed(3)})`;
+          ctx.lineWidth = touchWidth * 2.0;
           ctx.stroke();
 
           ctx.strokeStyle = `hsla(${pointHue}, 100%, 44%, ${Math.min(0.98, alpha).toFixed(3)})`;
           ctx.lineWidth = touchWidth;
           ctx.stroke();
 
-          ctx.strokeStyle = `hsla(${innerHue}, 100%, 54%, ${(alpha * 0.9).toFixed(3)})`;
-          ctx.lineWidth = Math.max(2.2, touchWidth * 0.48);
+          ctx.strokeStyle = `hsla(${innerHue}, 100%, 56%, ${(alpha * 0.9).toFixed(3)})`;
+          ctx.lineWidth = Math.max(2.4, touchWidth * 0.45);
           ctx.stroke();
         } else {
           const lineWidth = 2.8 + 6.4 * progress * life;
@@ -1105,79 +1084,53 @@ function initPinkCursorTrail() {
         }
       }
 
-      const tip = points[points.length - 1];
-      const tipAgeLimit = tip.touch ? maxTouchAgeMs : maxAgeMs;
-      const tipLife = Math.max(0, 1 - (now - tip.t) / tipAgeLimit);
-      if (tipLife > 0.05 && !(tip.touch && isTouchHeld)) {
-        const tipHue = tip.hue.toFixed(1);
-        const tipRadius = tip.touch ? 6.8 * tipLife + 2.0 : 4.2 * tipLife + 1.2;
-        if (tip.touch) {
-          ctx.beginPath();
-          ctx.arc(tip.x, tip.y, tipRadius * 1.95, 0, Math.PI * 2);
-          ctx.fillStyle = `hsla(${tipHue}, 100%, 42%, ${(0.32 * tipLife).toFixed(3)})`;
-          ctx.fill();
-        } else {
-          ctx.shadowColor = `hsla(${tipHue}, 100%, 50%, 0.95)`;
-          ctx.shadowBlur = 16;
+      if (inputMode === "mouse" && points.length > 0) {
+        const tip = points[points.length - 1];
+        if (!tip.touch) {
+          const tipLife = Math.max(0, 1 - (now - tip.t) / maxAgeMs);
+          if (tipLife > 0.05) {
+            const tipHue = tip.hue.toFixed(1);
+            ctx.shadowColor = `hsla(${tipHue}, 100%, 50%, 0.95)`;
+            ctx.shadowBlur = 16;
+            ctx.beginPath();
+            ctx.arc(tip.x, tip.y, 4.2 * tipLife + 1.2, 0, Math.PI * 2);
+            ctx.fillStyle = `hsla(${tipHue}, 100%, 54%, ${(0.9 * tipLife).toFixed(3)})`;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
         }
-        ctx.beginPath();
-        ctx.arc(tip.x, tip.y, tipRadius, 0, Math.PI * 2);
-        ctx.fillStyle = `hsla(${tipHue}, 100%, ${tip.touch ? "50%" : "54%"}, ${(0.92 * tipLife).toFixed(3)})`;
-        ctx.fill();
-        ctx.shadowBlur = 0;
       }
     }
 
-    // Immediate & pulsing multicolor glow under finger (pointerdown + stationary hold + smooth pointerup fade)
+    // Smooth continuous glow at finger tip while touching / holding (blends directly into the ribbon head)
     if (holdStrength > 0.02 && headX > -50 && headY > -50) {
-      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0072);
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.007);
       const hOuter = hue.toFixed(1);
-      const hMid = ((hue + 28) % 360).toFixed(1);
-      const hCore = ((hue + 54) % 360).toFixed(1);
+      const hMid = ((hue + 26) % 360).toFixed(1);
+      const hCore = ((hue + 52) % 360).toFixed(1);
 
       ctx.beginPath();
-      ctx.arc(headX, headY, 18 + pulse * 11, 0, Math.PI * 2);
-      ctx.fillStyle = `hsla(${hOuter}, 100%, 40%, ${(0.28 * holdStrength).toFixed(3)})`;
+      ctx.arc(headX, headY, 16 + pulse * 8, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${hOuter}, 100%, 38%, ${(0.28 * holdStrength).toFixed(3)})`;
       ctx.fill();
 
       ctx.beginPath();
-      ctx.arc(headX, headY, 10.5 + pulse * 5, 0, Math.PI * 2);
-      ctx.fillStyle = `hsla(${hMid}, 100%, 46%, ${(0.48 * holdStrength).toFixed(3)})`;
+      ctx.arc(headX, headY, 9.5 + pulse * 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${hMid}, 100%, 45%, ${(0.52 * holdStrength).toFixed(3)})`;
       ctx.fill();
 
       ctx.beginPath();
-      ctx.arc(headX, headY, 5.2 + pulse * 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = `hsla(${hCore}, 100%, 54%, ${(0.95 * holdStrength).toFixed(3)})`;
-      ctx.fill();
-    }
-
-    // Glowing touch particles
-    for (let i = 0; i < particles.length; i++) {
-      const pt = particles[i];
-      const life = Math.max(0, 1 - (now - pt.born) / particleMaxAgeMs);
-      pt.x += pt.vx;
-      pt.y += pt.vy;
-
-      const pHue = pt.hue.toFixed(1);
-      const r = pt.radius * (0.45 + 0.55 * life);
-
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, r * 2.1, 0, Math.PI * 2);
-      ctx.fillStyle = `hsla(${pHue}, 100%, 40%, ${(0.32 * life).toFixed(3)})`;
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = `hsla(${pHue}, 100%, 52%, ${(0.94 * life).toFixed(3)})`;
+      ctx.arc(headX, headY, 4.8 + pulse * 1.6, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${hCore}, 100%, 56%, ${(0.95 * holdStrength).toFixed(3)})`;
       ctx.fill();
     }
 
-    const activeMouse = inputMode === "mouse" && hasMousePointer && Math.hypot(targetX - headX, targetY - headY) >= 0.5;
-    if (points.length > 1 || particles.length > 0 || isTouchActive || isTouchHeld || holdStrength > 0.02 || activeMouse) {
+    const activeMouse =
+      inputMode === "mouse" && hasMousePointer && Math.hypot(targetX - headX, targetY - headY) >= 0.5;
+    if (points.length > 1 || isTouchActive || isTouchHeld || physicalTouchDown || holdStrength > 0.02 || activeMouse) {
       rafId = window.requestAnimationFrame(renderTrail);
     } else {
       points.length = 0;
-      particles.length = 0;
       ctx.clearRect(0, 0, width, height);
       rafId = 0;
     }
@@ -1197,19 +1150,22 @@ function initPinkCursorTrail() {
       const now = performance.now();
 
       if (event.pointerType === "touch") {
+        const alreadyStartedFromTouchStart =
+          isTouchActive &&
+          Math.hypot(event.clientX - headX, event.clientY - headY) < 6 &&
+          now - lastTouchAt < 50;
+
         inputMode = "touch";
         activeTouchPointerId = event.pointerId;
         isTouchActive = true;
         isTouchHeld = true;
         isScrollTracking = false;
-        holdStrength = 0.85;
+        holdStrength = 0.88;
         lastTouchAt = now;
-        lastHoldParticleAt = now;
-        hue = (hue + 67) % 360;
 
-        pushTouchSample(event.clientX, event.clientY, now, true);
-        spawnTouchParticles(event.clientX, event.clientY, hue, 8, now);
-        spawnRipple(event.clientX, event.clientY, hue, true);
+        if (!alreadyStartedFromTouchStart) {
+          startTouchStroke(event.clientX, event.clientY, now);
+        }
         renderTrail(now);
         scheduleTrail();
         return;
@@ -1219,8 +1175,9 @@ function initPinkCursorTrail() {
       inputMode = "mouse";
       isTouchActive = false;
       isTouchHeld = false;
+      physicalTouchDown = false;
       lastMouseAt = now;
-      spawnRipple(event.clientX, event.clientY, hue, false);
+      spawnRipple(event.clientX, event.clientY, hue);
     },
     { passive: true, capture: true }
   );
@@ -1244,10 +1201,10 @@ function initPinkCursorTrail() {
           typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : null;
         if (samples && samples.length > 0) {
           for (let i = 0; i < samples.length; i++) {
-            pushTouchSample(samples[i].clientX, samples[i].clientY, now, false);
+            pushTouchSample(samples[i].clientX, samples[i].clientY, now);
           }
         } else {
-          pushTouchSample(event.clientX, event.clientY, now, false);
+          pushTouchSample(event.clientX, event.clientY, now);
         }
 
         scheduleTrail();
@@ -1257,6 +1214,7 @@ function initPinkCursorTrail() {
       inputMode = "mouse";
       isTouchActive = false;
       isTouchHeld = false;
+      physicalTouchDown = false;
       lastMouseAt = now;
       targetX = event.clientX;
       targetY = event.clientY;
@@ -1283,8 +1241,6 @@ function initPinkCursorTrail() {
     lastTouchAt = now;
 
     if (event.type === "pointercancel") {
-      // Android Chrome fires pointercancel when native scrolling or long-press starts;
-      // keep hold/scroll continuity active until physical touch ends.
       isScrollTracking = true;
       if (!physicalTouchDown) {
         isTouchActive = false;
@@ -1302,24 +1258,31 @@ function initPinkCursorTrail() {
   document.addEventListener("pointerup", handleTouchPointerEnd, { passive: true, capture: true });
   document.addEventListener("pointercancel", handleTouchPointerEnd, { passive: true, capture: true });
 
-  // Passive Touch/Scroll Continuity Bridge for Android Chrome & iOS Safari:
-  // Tracks physical touch presence across long-press pointercancel and native vertical scrolling.
+  // Passive Touch/Scroll Continuity Bridge for Android Chrome & iOS Safari
   document.addEventListener(
     "touchstart",
     (event) => {
       if (!event.touches || event.touches.length === 0) return;
       const touch = event.changedTouches?.[0] || event.touches[0];
+      const now = performance.now();
+      const alreadyStartedFromPointerDown =
+        isTouchActive &&
+        Math.hypot(touch.clientX - headX, touch.clientY - headY) < 6 &&
+        now - lastTouchAt < 50;
+
       activeTouchId = touch.identifier;
       physicalTouchDown = true;
       inputMode = "touch";
-      lastTouchAt = performance.now();
-      if (!isTouchActive) {
-        isTouchActive = true;
-        isTouchHeld = true;
-        holdStrength = Math.max(holdStrength, 0.85);
-        pushTouchSample(touch.clientX, touch.clientY, lastTouchAt, true);
-        scheduleTrail();
+      isTouchActive = true;
+      isTouchHeld = true;
+      isScrollTracking = false;
+      holdStrength = Math.max(holdStrength, 0.88);
+      lastTouchAt = now;
+
+      if (!alreadyStartedFromPointerDown) {
+        startTouchStroke(touch.clientX, touch.clientY, now);
       }
+      scheduleTrail();
     },
     { passive: true, capture: true }
   );
@@ -1346,7 +1309,7 @@ function initPinkCursorTrail() {
       isTouchActive = true;
       isTouchHeld = true;
       lastTouchAt = now;
-      pushTouchSample(touch.clientX, touch.clientY, now, false);
+      pushTouchSample(touch.clientX, touch.clientY, now);
       scheduleTrail();
     },
     { passive: true, capture: true }
@@ -1372,17 +1335,20 @@ function initPinkCursorTrail() {
   };
 
   document.addEventListener("touchend", endTouchFallback, { passive: true, capture: true });
-  document.addEventListener("touchcancel", (event) => {
-    // Only mark scroll-tracking; keep ribbon fading naturally rather than abrupt stop
-    if (!event.touches || event.touches.length === 0) {
-      activeTouchId = null;
-      physicalTouchDown = false;
-      isTouchActive = false;
-      isTouchHeld = false;
-      isScrollTracking = true;
-      lastTouchAt = performance.now();
-    }
-  }, { passive: true, capture: true });
+  document.addEventListener(
+    "touchcancel",
+    (event) => {
+      if (!event.touches || event.touches.length === 0) {
+        activeTouchId = null;
+        physicalTouchDown = false;
+        isTouchActive = false;
+        isTouchHeld = false;
+        isScrollTracking = true;
+        lastTouchAt = performance.now();
+      }
+    },
+    { passive: true, capture: true }
+  );
 
   window.addEventListener(
     "scroll",
@@ -1402,13 +1368,8 @@ function initPinkCursorTrail() {
           points[i].y -= dyScroll;
         }
       }
-      for (let i = 0; i < particles.length; i++) {
-        particles[i].x -= dxScroll;
-        particles[i].y -= dyScroll;
-      }
 
       const now = performance.now();
-      const scrollDist = Math.hypot(dxScroll, dyScroll);
       const isRecentTouchScroll =
         inputMode === "touch" &&
         now - lastMouseAt > 300 &&
@@ -1416,14 +1377,11 @@ function initPinkCursorTrail() {
 
       if (isRecentTouchScroll && headX > -50 && headY > -50) {
         lastTouchAt = now;
-        hue = (hue + Math.min(20, Math.max(4.0, scrollDist * 0.28))) % 360;
         const last = points[points.length - 1];
-        if (!last || last.breakBefore || Math.hypot(headX - last.x, headY - last.y) >= 2.2) {
-          points.push({ x: headX, y: headY, t: now, hue, touch: true, breakBefore: false });
-          if (points.length > 52) points.shift();
-          if (scrollDist >= 7) {
-            spawnTouchParticles(headX, headY, hue, 1, now);
-          }
+        if (last && last.touch && !last.breakBefore) {
+          appendInterpolatedPath(last.x, last.y, headX, headY, now);
+        } else {
+          appendInterpolatedPath(headX - dxScroll, headY - dyScroll, headX, headY, now);
         }
         scheduleTrail();
       }
