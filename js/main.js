@@ -9,12 +9,10 @@ document.addEventListener("DOMContentLoaded", () => {
   initNavigation();
   initScrollReveal();
   initPremiumDepthAndMotion();
-  initProjectPlaceholders();
   initScheduleMeeting();
   initResumeModal();
   initGitHubShowcase("codex-rishabh");
   initContactForm();
-  initSendEmailForm();
   initPinkCursorTrail();
   initPsychoCharacter();
 });
@@ -37,10 +35,10 @@ function initTypingEffect() {
   if (!typingEl) return;
 
   const phrases = [
-    "Frontend Developer",
-    "Interface Designer",
-    "Tech Enthusiast",
-    "B.Tech CSE Student"
+    "B.Tech CSE Student",
+    "Aspiring Software Developer",
+    "Frontend & Full-Stack Builder",
+    "AI Application Developer"
   ];
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -112,6 +110,7 @@ function initNavigation() {
   function openDrawer() {
     if (!drawer || !backdrop || !menuToggle) return;
     lastFocusedTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : menuToggle;
+    drawer.inert = false;
     drawer.classList.add("is-open");
     drawer.setAttribute("aria-hidden", "false");
     backdrop.hidden = false;
@@ -123,7 +122,6 @@ function initNavigation() {
   function closeDrawer({ restoreFocus = true } = {}) {
     if (!drawer || !backdrop || !menuToggle) return;
     drawer.classList.remove("is-open");
-    drawer.setAttribute("aria-hidden", "true");
     backdrop.hidden = true;
     menuToggle.setAttribute("aria-expanded", "false");
     document.body.style.overflow = "";
@@ -131,6 +129,8 @@ function initNavigation() {
       lastFocusedTrigger.focus();
       lastFocusedTrigger = null;
     }
+    drawer.setAttribute("aria-hidden", "true");
+    drawer.inert = true;
   }
 
   menuToggle?.addEventListener("click", () => {
@@ -364,18 +364,24 @@ function openModal({ title, bodyHtml, footerNodes = [] }) {
   if (!overlay || !titleEl || !bodyEl || !footerEl) return;
 
   const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const mainEl = document.getElementById("main-content");
+  const headerEl = document.getElementById("site-header");
 
   titleEl.textContent = title;
   bodyEl.innerHTML = bodyHtml;
   footerEl.innerHTML = "";
   footerNodes.forEach((node) => footerEl.appendChild(node));
 
+  if (mainEl) mainEl.inert = true;
+  if (headerEl) headerEl.inert = true;
   overlay.hidden = false;
   document.body.style.overflow = "hidden";
   closeBtn?.focus();
 
   function closeModal() {
     overlay.hidden = true;
+    if (mainEl) mainEl.inert = false;
+    if (headerEl) headerEl.inert = false;
     document.body.style.overflow = "";
     overlay.removeEventListener("click", handleBackdrop);
     document.removeEventListener("keydown", handleKeydown);
@@ -401,48 +407,6 @@ function openModal({ title, bodyHtml, footerNodes = [] }) {
   document.addEventListener("keydown", handleKeydown);
 
   return closeModal;
-}
-
-function initProjectPlaceholders() {
-  const buttons = document.querySelectorAll(".project-placeholder-btn, .project-unavailable-btn");
-
-  buttons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const projectName = btn.dataset.project || "Selected Project";
-      const repoUrl = btn.dataset.repoUrl || "https://github.com/codex-rishabh";
-      const deployUrl = btn.dataset.deployUrl || "";
-
-      const closeBtn = document.createElement("button");
-      closeBtn.type = "button";
-      closeBtn.className = "btn btn-primary btn-sm";
-      closeBtn.textContent = "Got It";
-
-      const githubBtn = document.createElement("a");
-      githubBtn.href = repoUrl;
-      githubBtn.target = "_blank";
-      githubBtn.rel = "noopener noreferrer";
-      githubBtn.className = "btn btn-outline btn-sm";
-      githubBtn.textContent = "Open GitHub Repository";
-
-      const closeModal = openModal({
-        title: `${projectName} — Live Demo Offline`,
-        bodyHtml: `
-          <p>
-            The recorded deployment URL${deployUrl ? ` (<code>${escapeHtml(deployUrl)}</code>)` : ""} for
-            <strong>${escapeHtml(projectName)}</strong> currently returns <strong>404 Not Found</strong>, so no
-            broken live-demo redirect is linked.
-          </p>
-          <p>
-            You can inspect the full FastAPI source code and Vercel deployment instructions directly in the verified
-            GitHub repository.
-          </p>
-        `,
-        footerNodes: [githubBtn, closeBtn]
-      });
-
-      closeBtn.addEventListener("click", () => closeModal?.());
-    });
-  });
 }
 
 function initScheduleMeeting() {
@@ -511,15 +475,15 @@ function initResumeModal() {
       title: "Resume Preview (Template)",
       bodyHtml: `
         <p>
-          No PDF resume file has been uploaded yet. Below is an honest resume summary using your
-          verified portfolio details.
+          No PDF resume file has been uploaded yet. Below is an honest summary using your verified portfolio details.
         </p>
         <div class="resume-preview-box">
           <h4>Rishabh Kumar</h4>
-          <p><strong>Role:</strong> Developer / Designer / Tech Enthusiast</p>
+          <p><strong>Role:</strong> B.Tech CSE Student | Aspiring Software Developer</p>
           <p><strong>Education:</strong> Bachelor of Technology (B.Tech) in Computer Science &amp; Engineering</p>
-          <p><strong>Skills:</strong> HTML, CSS, JavaScript, C, C++, Git, GitHub, Responsive Web Design</p>
-          <p><strong>Projects:</strong> Myntra Fashion — E-Commerce Web Application; College AI Assistant</p>
+          <p><strong>Languages &amp; Web:</strong> C, C++, JavaScript (ES6+), Python, HTML5, CSS3, Flexbox &amp; Grid</p>
+          <p><strong>Backend &amp; Tools:</strong> FastAPI, Node.js / Express, REST APIs, SQLite / SQLAlchemy, Git, GitHub, Vercel, Gemini / HF APIs</p>
+          <p><strong>Projects:</strong> NEXORA AI — Multimodal AI Companion; College AI Assistant; Myntra Fashion — E-Commerce Web Application; AI Flashcard Generator</p>
           <p><strong>GitHub:</strong> https://github.com/codex-rishabh</p>
           <p><strong>LinkedIn:</strong> https://www.linkedin.com/in/rishabhkumar-cse</p>
           <p><strong>Email:</strong> krishabh7928@gmail.com</p>
@@ -542,23 +506,28 @@ function downloadResumeTemplate() {
   <style>
     body { font-family: Arial, sans-serif; max-width: 780px; margin: 40px auto; padding: 0 20px; color: #111827; line-height: 1.6; }
     h1 { margin-bottom: 4px; }
-    h2 { border-bottom: 2px solid #ff2e93; padding-bottom: 4px; margin-top: 24px; font-size: 1.1rem; }
+    h2 { border-bottom: 2px solid #2563eb; padding-bottom: 4px; margin-top: 24px; font-size: 1.1rem; }
     .meta { color: #4b5563; margin-bottom: 18px; }
     .note { background: #f3f4f6; border: 1px solid #d1d5db; padding: 10px 14px; font-size: 0.9rem; }
   </style>
 </head>
 <body>
-  <div class="note"><strong>Resume Template:</strong> Add your institution name and project links if desired before printing to PDF.</div>
+  <div class="note"><strong>Resume Template:</strong> Add your institution name and coursework details if desired before printing to PDF.</div>
   <h1>Rishabh Kumar</h1>
-  <p class="meta">Developer / Designer / Tech Enthusiast | GitHub: https://github.com/codex-rishabh | LinkedIn: https://www.linkedin.com/in/rishabhkumar-cse | Email: krishabh7928@gmail.com</p>
+  <p class="meta">B.Tech CSE Student | Aspiring Software Developer | GitHub: https://github.com/codex-rishabh | LinkedIn: https://www.linkedin.com/in/rishabhkumar-cse | Email: krishabh7928@gmail.com</p>
   <h2>Education</h2>
   <p><strong>Bachelor of Technology (B.Tech) in Computer Science &amp; Engineering</strong></p>
   <h2>Technical Skills</h2>
-  <p>HTML, CSS, JavaScript, C, C++, Git, GitHub, Responsive Web Design</p>
+  <p><strong>Languages:</strong> C, C++, JavaScript (ES6+), Python<br>
+  <strong>Frontend:</strong> HTML5, CSS3, Flexbox &amp; Grid, Responsive Design<br>
+  <strong>Backend &amp; Data:</strong> FastAPI, Node.js / Express, REST APIs, SQLite / SQLAlchemy<br>
+  <strong>Tools &amp; AI:</strong> Git, GitHub, Vercel, Gemini / Hugging Face APIs</p>
   <h2>Projects</h2>
   <ul>
-    <li><strong>Myntra Fashion — E-Commerce Web Application</strong> (HTML5, CSS3, JavaScript, Responsive Design)</li>
-    <li><strong>College AI Assistant</strong> (HTML5, CSS3, JavaScript, UI Design)</li>
+    <li><strong>NEXORA AI — Multimodal AI Companion</strong> (Python, FastAPI, Google Gemini, RAG, SQLAlchemy — Live on Vercel)</li>
+    <li><strong>College AI Assistant</strong> (Python, FastAPI, Gemini / OpenAI API, PyMuPDF, OCR — Live on Vercel)</li>
+    <li><strong>Myntra Fashion — E-Commerce Web Application</strong> (HTML5, CSS3, JavaScript, Node.js / Express, SQLite — Live on Vercel)</li>
+    <li><strong>AI Flashcard Generator</strong> (Python, Gradio, Hugging Face InferenceClient)</li>
   </ul>
 </body>
 </html>`;
@@ -594,6 +563,27 @@ async function initGitHubShowcase(username) {
   const cacheKey = `gh_showcase_${username}`;
   const cacheTtlMs = 10 * 60 * 1000;
 
+  function applyPortraitFallback() {
+    if (!heroPortraitImg || heroPortraitImg.dataset.fallbackApplied === "1") return;
+    heroPortraitImg.dataset.fallbackApplied = "1";
+    heroPortraitImg.src = "assets/favicon.svg";
+    heroPortraitImg.classList.add("is-fallback");
+  }
+
+  if (heroPortraitImg) {
+    heroPortraitImg.addEventListener("error", applyPortraitFallback);
+    if (heroPortraitImg.complete && heroPortraitImg.naturalWidth === 0) {
+      applyPortraitFallback();
+    }
+  }
+
+  function formatRepoMonth(isoDate) {
+    if (!isoDate) return "";
+    const date = new Date(isoDate);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  }
+
   function readCache() {
     try {
       const raw = window.sessionStorage.getItem(cacheKey);
@@ -628,6 +618,8 @@ async function initGitHubShowcase(username) {
 
     if (profile.avatar_url) {
       if (heroPortraitImg && heroPortraitImg.src !== profile.avatar_url) {
+        heroPortraitImg.dataset.fallbackApplied = "0";
+        heroPortraitImg.classList.remove("is-fallback");
         heroPortraitImg.src = profile.avatar_url;
       }
       if (avatarContainer) {
@@ -652,22 +644,37 @@ async function initGitHubShowcase(username) {
           const desc = repo.description || "No repository description provided yet.";
           const stars = typeof repo.stargazers_count === "number" ? repo.stargazers_count : 0;
           const forks = typeof repo.forks_count === "number" ? repo.forks_count : 0;
+          const updatedLabel = formatRepoMonth(repo.updated_at);
+          const rawHomepage = typeof repo.homepage === "string" ? repo.homepage.trim() : "";
+          const safeHomepage = /^https?:\/\/.+/i.test(rawHomepage) ? rawHomepage : "";
 
           return `
             <article class="editorial-frame repo-card">
               <div class="repo-card__head">
                 <h4 class="repo-card__title">${escapeHtml(repo.name)}</h4>
                 <a href="${escapeHtml(repo.html_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
-                  View &nearr;
+                  Code &nearr;
                 </a>
               </div>
               <p class="repo-card__desc">${escapeHtml(desc)}</p>
+              ${
+                safeHomepage
+                  ? `<div class="repo-card__actions">
+                      <a href="${escapeHtml(safeHomepage)}" target="_blank" rel="noopener noreferrer" class="repo-card__live">
+                        Live Deployment &nearr;
+                      </a>
+                    </div>`
+                  : ""
+              }
               <div class="repo-card__meta">
                 <span class="repo-lang">
                   <span class="repo-lang__dot" aria-hidden="true"></span>
                   <span>${escapeHtml(lang)}</span>
                 </span>
-                <span>★ ${stars} &nbsp;/&nbsp; Forks ${forks}</span>
+                <span class="repo-card__stats">
+                  <span>&#9733; ${stars} &middot; Forks ${forks}</span>
+                  ${updatedLabel ? `<span>Updated ${escapeHtml(updatedLabel)}</span>` : ""}
+                </span>
               </div>
             </article>
           `;
@@ -686,48 +693,64 @@ async function initGitHubShowcase(username) {
     }
   }
 
-  const cached = readCache();
-  if (cached && Date.now() - cached.timestamp < cacheTtlMs) {
-    renderGitHubData(cached.profile, cached.repos, true);
-    return;
-  }
-
-  try {
-    const [profileRes, reposRes] = await Promise.all([
-      fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
-        headers: { Accept: "application/vnd.github+json" }
-      }),
-      fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=6`, {
-        headers: { Accept: "application/vnd.github+json" }
-      })
-    ]);
-
-    if (!profileRes.ok || !reposRes.ok) {
-      throw new Error(`GitHub API responded with status ${profileRes.status}/${reposRes.status}`);
+  async function loadGitHubData(bypassCache = false) {
+    if (!bypassCache) {
+      const cached = readCache();
+      if (cached && Date.now() - cached.timestamp < cacheTtlMs) {
+        renderGitHubData(cached.profile, cached.repos, true);
+        return;
+      }
     }
 
-    const profile = await profileRes.json();
-    const repos = await reposRes.json();
+    statusPill.textContent = `SYNCING GITHUB PROFILE (@${username})...`;
 
-    writeCache(profile, repos);
-    renderGitHubData(profile, repos, false);
-  } catch (error) {
-    if (cached && cached.profile) {
-      renderGitHubData(cached.profile, cached.repos, true);
-      return;
+    try {
+      const [profileRes, reposRes] = await Promise.all([
+        fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
+          headers: { Accept: "application/vnd.github+json" }
+        }),
+        fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=6`, {
+          headers: { Accept: "application/vnd.github+json" }
+        })
+      ]);
+
+      if (!profileRes.ok || !reposRes.ok) {
+        throw new Error(`GitHub API responded with status ${profileRes.status}/${reposRes.status}`);
+      }
+
+      const profile = await profileRes.json();
+      const repos = await reposRes.json();
+
+      writeCache(profile, repos);
+      renderGitHubData(profile, repos, false);
+    } catch (error) {
+      const cached = readCache();
+      if (cached && cached.profile) {
+        renderGitHubData(cached.profile, cached.repos, true);
+        return;
+      }
+      statusPill.textContent = "LIVE STATS UNAVAILABLE OFFLINE";
+      reposGrid.innerHTML = `
+        <div class="editorial-frame repo-fallback">
+          <p>
+            Live GitHub repository data could not be retrieved right now. No placeholder statistics are displayed.
+          </p>
+          <div class="repo-card__actions" style="justify-content: center;">
+            <button type="button" class="btn btn-outline btn-sm" data-action="retry-github">
+              Retry Sync
+            </button>
+            <a href="https://github.com/${encodeURIComponent(username)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+              View @${escapeHtml(username)} on GitHub &nearr;
+            </a>
+          </div>
+        </div>
+      `;
+      const retryBtn = reposGrid.querySelector('[data-action="retry-github"]');
+      retryBtn?.addEventListener("click", () => loadGitHubData(true));
     }
-    statusPill.textContent = "LIVE STATS UNAVAILABLE OFFLINE";
-    reposGrid.innerHTML = `
-      <div class="editorial-frame repo-fallback">
-        <p>
-          Live GitHub repository data could not be retrieved right now. No placeholder statistics are displayed.
-        </p>
-        <a href="https://github.com/${encodeURIComponent(username)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
-          View @${escapeHtml(username)} on GitHub &nearr;
-        </a>
-      </div>
-    `;
   }
+
+  await loadGitHubData(false);
 }
 
 /* --------------------------------------------------------------------------
@@ -943,68 +966,6 @@ function initContactForm() {
 }
 
 /* --------------------------------------------------------------------------
-   8. Separate Direct Send Email Feature ({{to_email}} via EmailJS)
-   -------------------------------------------------------------------------- */
-function initSendEmailForm() {
-  wireEmailJsForm({
-    formId: "send-email-form",
-    feedbackId: "dispatch-feedback",
-    fields: {
-      to_email: {
-        input: document.getElementById("dispatch-to-email"),
-        error: document.getElementById("dispatch-to-error"),
-        validate: (val) => validateEmailAddress(val, "Please enter a recipient email address.")
-      },
-      from_name: {
-        input: document.getElementById("dispatch-from-name"),
-        error: document.getElementById("dispatch-from-name-error"),
-        validate: (val) => {
-          if (!val) return "Please enter the sender name.";
-          if (val.length < 2) return "Sender name must be at least 2 characters.";
-          return "";
-        }
-      },
-      from_email: {
-        input: document.getElementById("dispatch-from-email"),
-        error: document.getElementById("dispatch-from-email-error"),
-        validate: (val) => validateEmailAddress(val, "Please enter the sender email address.")
-      },
-      subject: {
-        input: document.getElementById("dispatch-subject"),
-        error: document.getElementById("dispatch-subject-error"),
-        validate: (val) => {
-          if (!val) return "Please enter a subject.";
-          if (val.length < 3) return "Subject must be at least 3 characters.";
-          return "";
-        }
-      },
-      message: {
-        input: document.getElementById("dispatch-message"),
-        error: document.getElementById("dispatch-message-error"),
-        validate: (val) => {
-          if (!val) return "Please enter your message.";
-          if (val.length < 10) return "Message must be at least 10 characters.";
-          return "";
-        }
-      }
-    },
-    loadingButtonText: "Sending Email...",
-    loadingMessage: "Sending email via EmailJS...",
-    buildTemplateParams: (vals) => ({
-      to_email: vals.to_email,
-      from_name: vals.from_name,
-      from_email: vals.from_email,
-      subject: vals.subject,
-      message: vals.message
-    }),
-    buildSuccessMessage: (params) =>
-      `Email sent successfully to ${params.to_email}!`,
-    fallbackErrorHint:
-      "Confirm your EmailJS template uses {{to_email}} as the recipient address and try again."
-  });
-}
-
-/* --------------------------------------------------------------------------
    8. Multicolor Neon Cursor & Continuous Mobile Finger-Ribbon Animation
    -------------------------------------------------------------------------- */
 function initPinkCursorTrail() {
@@ -1044,7 +1005,7 @@ function initPinkCursorTrail() {
   let targetY = -100;
   let headX = -100;
   let headY = -100;
-  let hue = 328;
+  let hue = 212;
   let hasMousePointer = false;
   let isTouchActive = false;
   let isTouchHeld = false;

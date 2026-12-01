@@ -1,0 +1,16 @@
+{
+  "name": "Rishabh Kumar — Personal Website & Portfolio",
+  "short_name": "Rishabh Kumar",
+  "description": "Personal website and developer portfolio of Rishabh Kumar — B.Tech CSE Student & Aspiring Software Developer.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060913",
+  "theme_color": "#060913",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

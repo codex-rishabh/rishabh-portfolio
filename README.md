@@ -1,67 +1,41 @@
-Rishabh Kumar — Developer Portfolio
+# Rishabh Kumar — Personal Website & Developer Portfolio
 
-A lightweight, responsive, dark-themed personal developer portfolio built with HTML5, CSS3, and Vanilla JavaScript.
-
-🌐 Live Portfolio
-
-🚀 Explore my official developer portfolio:
-
-""Visit Portfolio" (https://img.shields.io/badge/Visit-My_Portfolio-ff2e93?style=for-the-badge&logo=vercel&logoColor=white)" (https://codex-rishabh.vercel.app)
+A lightweight, responsive, **Dark + Blue Professional** personal website and developer portfolio built with semantic HTML5, CSS3, and Vanilla JavaScript.
 
 Live Website: https://codex-rishabh.vercel.app
 
 ---
 
-Project Structure
+## Project Structure
 
-- "index.html" — Semantic HTML5 markup for Hero, About, Skills, Projects, GitHub, Education, and Contact sections.
-- "css/styles.css" — Pure black ("#000000") Nothing Phone-inspired editorial theme with white, grey, and hot-pink ("#ff2e93") accents, "Doto" dot-matrix display typography, monospace technical labels, hairline grid lines, and responsive breakpoints.
-- "js/main.js" — Typing effect, scroll-spy navigation, mobile drawer, scroll reveal, subtle pink cursor trail and click ripple, GitHub REST API showcase ("codex-rishabh"), resume template preview/download, and contact form validation.
-- "assets/favicon.svg" — Custom SVG brand icon.
-- "assets/images/" — Project preview images.
+- `index.html` — Semantic HTML5 markup for Hero (with Phylo interactive companion), About & Academics, Featured Projects, Categorized Skills, Live GitHub Activity, and Contact sections, plus SEO/OpenGraph/`Person` JSON-LD metadata.
+- `css/styles.css` — Deep navy-charcoal (`#060913`) and slate-surface (`#0b1120`) theme with electric blue (`#3b82f6` / `#60a5fa`) and cyan (`#38bdf8`) accents, `Doto` display typography, monospace technical labels, Flexbox & Grid layouts, and responsive breakpoints.
+- `js/main.js` — Typing effect, scroll-spy navigation, accessible `inert` mobile drawer & modal helpers, scroll reveal, depth parallax, multicolor cursor ribbon & click ripple, Phylo interactive SVG companion, GitHub REST API showcase (`codex-rishabh`), resume summary modal/download, and EmailJS contact form validation.
+- `assets/favicon.svg` — Dark + Blue monogram SVG icon (`RK`).
+- `assets/images/` — Project preview images (`.webp` and `.jpg`).
+- `robots.txt`, `sitemap.xml`, `site.webmanifest` — Crawler directives, XML sitemap, and standalone PWA manifest.
 
-Contact & Profile Details
+## Featured Projects
 
-- Name: Rishabh Kumar
-- GitHub: "codex-rishabh" (https://github.com/codex-rishabh)
-- Portfolio: "codex-rishabh.vercel.app" (https://codex-rishabh.vercel.app)
-- LinkedIn: "Rishabh Kumar" (https://www.linkedin.com/in/rishabhkumar-cse)
-- Email: "krishabh7928@gmail.com"
+1. **NEXORA AI — Multimodal AI Companion** (`https://nexora-ai-omega-seven.vercel.app`)
+2. **College AI Assistant** (`https://college-ai-assistant-vf54.vercel.app`)
+3. **Myntra Fashion — E-Commerce Web Application** (`https://myntra-fashion-ecommerce.vercel.app`)
+4. **AI Flashcard Generator** (`https://github.com/codex-rishabh/flashcard-generator`)
 
-Projects
+## Contact & Profile Details
 
-1. College AI Assistant
+- **Name:** Rishabh Kumar
+- **Role:** B.Tech CSE Student & Aspiring Software Developer
+- **GitHub:** [@codex-rishabh](https://github.com/codex-rishabh)
+- **LinkedIn:** [rishabhkumar-cse](https://www.linkedin.com/in/rishabhkumar-cse)
+- **Email:** krishabh7928@gmail.com
 
-An AI-powered college assistant project.
+## Remaining Launch Items
 
-2. AI Flashcard Generator
+1. **Schedule a Meeting (`index.html`, `#schedule-meeting-btn`):** Replace `href="#schedule-meeting"` with your scheduling page URL (e.g., Calendly or Cal.com).
+2. **Resume PDF:** Upload a verified PDF resume and link it inside `initResumeModal()` if preferred over the built-in HTML template summary.
+3. **Custom Domain (`www.rishabhkumar.com`):** After connecting the domain in Vercel DNS, update the canonical, OpenGraph, JSON-LD, `robots.txt`, and `sitemap.xml` URLs from `https://codex-rishabh.vercel.app/` to `https://www.rishabhkumar.com/`.
 
-An AI-powered flashcard generation project.
+## Deployment on Vercel
 
-Project descriptions and repository/demo links can be updated as the projects are finalized.
-
-Remaining Customization Notes
-
-1. Project URLs ("index.html", "#projects"): Replace placeholder Live Demo and GitHub Repository links with actual project URLs.
-2. Contact Forms ("index.html", "js/main.js"): EmailJS browser SDK integration is configured using Service ID "service_jr8ara4" and Template ID "template_q9xem9t". Verify the template settings and test email delivery before considering the forms fully operational.
-3. Resume: Update the resume modal or link directly to an uploaded PDF file when available.
-
-Deployment on Vercel
-
-This portfolio is deployed using Vercel.
-
-- Live URL: https://codex-rishabh.vercel.app
-- GitHub Profile: https://github.com/codex-rishabh
-
-To deploy future updates:
-
-1. Push the updated files to the connected GitHub repository.
-2. Vercel will automatically build and deploy changes when Git integration is configured.
-
----
-
-<p align="center">
-  <b>Built with passion by Codex Rishabh Kumar</b>
-  <br>
-  <i>Learning • Building • Innovating</i>
-</p>
+This static site is hosted on Vercel from the GitHub repository (`codex-rishabh/Rishabh-Portfolio`). Push verified changes to `main` to trigger production deployment.
