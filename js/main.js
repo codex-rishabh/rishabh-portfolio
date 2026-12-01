@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initScrollReveal();
   initPremiumDepthAndMotion();
   initProjectPlaceholders();
+  initScheduleMeeting();
   initResumeModal();
   initGitHubShowcase("codex-rishabh");
   initContactForm();
@@ -441,6 +442,53 @@ function initProjectPlaceholders() {
 
       closeBtn.addEventListener("click", () => closeModal?.());
     });
+  });
+}
+
+function initScheduleMeeting() {
+  const btn = document.getElementById("schedule-meeting-btn");
+  const statusTag = document.getElementById("schedule-status-tag");
+  if (!btn) return;
+
+  const href = (btn.getAttribute("href") || "").trim();
+  const isConfigured = /^https?:\/\/.+/i.test(href) && !/example\.com/i.test(href);
+
+  if (statusTag) {
+    statusTag.textContent = isConfigured ? "Available" : "Link Pending";
+    statusTag.className = `status-tag ${isConfigured ? "status-tag--ok" : "status-tag--warn"}`;
+  }
+
+  if (isConfigured) return;
+
+  btn.addEventListener("click", (event) => {
+    event.preventDefault();
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "btn btn-primary btn-sm";
+    closeBtn.textContent = "Got It";
+
+    const mailBtn = document.createElement("a");
+    mailBtn.href = "mailto:krishabh7928@gmail.com?subject=Meeting%20Request";
+    mailBtn.className = "btn btn-outline btn-sm";
+    mailBtn.textContent = "Email Instead";
+
+    const closeModal = openModal({
+      title: "Schedule a Meeting — Link Pending",
+      bodyHtml: `
+        <p>
+          Your meeting scheduling URL has not been connected yet, so no fake booking link is opened.
+        </p>
+        <p>
+          To activate this button, open <code>index.html</code> and replace
+          <code>href="#schedule-meeting"</code> on <code>#schedule-meeting-btn</code> with your real scheduling
+          page URL (such as Calendly, Cal.com, or Google Calendar booking).
+        </p>
+      `,
+      footerNodes: [mailBtn, closeBtn]
+    });
+
+    closeBtn.addEventListener("click", () => closeModal?.());
   });
 }
 
