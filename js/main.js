@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initGitHubShowcase("codex-rishabh");
   initContactForm();
   initPinkCursorTrail();
-  initPsychoCharacter();
+  initPhyloCharacter();
 });
 
 /* --------------------------------------------------------------------------
@@ -275,15 +275,30 @@ function initPremiumDepthAndMotion() {
     );
   }
 
+  const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
   let ticking = false;
   let smoothScrollY = window.scrollY || 0;
+  let cachedViewH = window.innerHeight || 800;
+  let cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - cachedViewH);
+
+  function recomputeBounds() {
+    cachedViewH = window.innerHeight || 800;
+    cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - cachedViewH);
+  }
 
   function applyDepthFrame() {
     const targetY = window.scrollY || window.pageYOffset || 0;
-    const isDesktop = window.innerWidth >= 960;
-    const viewH = window.innerHeight || 800;
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - viewH);
+    const isDesktop = !isCoarsePointer && window.innerWidth >= 960;
+    const viewH = cachedViewH || 800;
+    const maxScroll = Math.max(1, (document.documentElement.scrollHeight - viewH) || cachedMaxScroll);
     const progress = Math.max(0, Math.min(1, targetY / maxScroll));
+
+    // Mobile & coarse pointers: direct 1-frame scroll progress bar with zero parallax DOM churn or rect reads
+    if (isCoarsePointer || window.innerWidth < 768) {
+      if (header) header.style.setProperty("--scroll-progress", progress.toFixed(4));
+      ticking = false;
+      return;
+    }
 
     smoothScrollY += (targetY - smoothScrollY) * 0.22;
     if (Math.abs(targetY - smoothScrollY) < 0.35) {
@@ -326,7 +341,14 @@ function initPremiumDepthAndMotion() {
   }
 
   window.addEventListener("scroll", requestDepthUpdate, { passive: true });
-  window.addEventListener("resize", requestDepthUpdate, { passive: true });
+  window.addEventListener(
+    "resize",
+    () => {
+      recomputeBounds();
+      requestDepthUpdate();
+    },
+    { passive: true }
+  );
   applyDepthFrame();
 }
 
@@ -483,7 +505,7 @@ function initResumeModal() {
           <p><strong>Education:</strong> Bachelor of Technology (B.Tech) in Computer Science &amp; Engineering</p>
           <p><strong>Languages &amp; Web:</strong> C, C++, JavaScript (ES6+), Python, HTML5, CSS3, Flexbox &amp; Grid</p>
           <p><strong>Backend &amp; Tools:</strong> FastAPI, Node.js / Express, REST APIs, SQLite / SQLAlchemy, Git, GitHub, Vercel, Gemini / HF APIs</p>
-          <p><strong>Projects:</strong> NEXORA AI — Multimodal AI Companion; College AI Assistant; Myntra Fashion — E-Commerce Web Application; AI Flashcard Generator</p>
+          <p><strong>Projects:</strong> NEXORA AI — Multimodal AI Companion; AI Flashcard Generator</p>
           <p><strong>GitHub:</strong> https://github.com/codex-rishabh</p>
           <p><strong>LinkedIn:</strong> https://www.linkedin.com/in/rishabhkumar-cse</p>
           <p><strong>Email:</strong> krishabh7928@gmail.com</p>
@@ -525,8 +547,6 @@ function downloadResumeTemplate() {
   <h2>Projects</h2>
   <ul>
     <li><strong>NEXORA AI — Multimodal AI Companion</strong> (Python, FastAPI, Google Gemini, RAG, SQLAlchemy — Live on Vercel)</li>
-    <li><strong>College AI Assistant</strong> (Python, FastAPI, Gemini / OpenAI API, PyMuPDF, OCR — Live on Vercel)</li>
-    <li><strong>Myntra Fashion — E-Commerce Web Application</strong> (HTML5, CSS3, JavaScript, Node.js / Express, SQLite — Live on Vercel)</li>
     <li><strong>AI Flashcard Generator</strong> (Python, Gradio, Hugging Face InferenceClient)</li>
   </ul>
 </body>
@@ -984,10 +1004,30 @@ function initPinkCursorTrail() {
   canvas._trailInit = true;
 
   const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
-  const maxAgeMs = 420;
-  const maxTouchAgeMs = 820;
-  const maxTouchPoints = isCoarsePointer ? 48 : 150;
+  const maxAgeMs = 520;
+  const maxTouchAgeMs = 860;
+  const maxMousePoints = 108;
+  const maxTouchPoints = isCoarsePointer ? 56 : 160;
+  const maxParticles = isCoarsePointer ? 12 : 32;
+  const particleMaxLife = 440;
   const points = [];
+
+  // Pre-allocated subtle micro-particle pool (zero per-frame GC allocation)
+  const particles = new Array(maxParticles);
+  for (let i = 0; i < maxParticles; i++) {
+    particles[i] = {
+      active: false,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      r: 2,
+      hueIdx: 0,
+      born: 0
+    };
+  }
+  let particleCursor = 0;
+  let particleDistAccum = 0;
 
   // Pre-computed 72-bucket HSL lookup tables (eliminates per-frame hsla string GC on mobile)
   const HUE_BUCKETS = 72;
@@ -995,8 +1035,8 @@ function initPinkCursorTrail() {
   const touchInnerColors = new Array(HUE_BUCKETS);
   for (let i = 0; i < HUE_BUCKETS; i++) {
     const deg = i * 5;
-    touchOuterColors[i] = `hsl(${deg}, 100%, 40%)`;
-    touchInnerColors[i] = `hsl(${deg}, 100%, 54%)`;
+    touchOuterColors[i] = `hsl(${deg}, 100%, 52%)`;
+    touchInnerColors[i] = `hsl(${deg}, 100%, 66%)`;
   }
 
   let width = 0;
@@ -1056,8 +1096,8 @@ function initPinkCursorTrail() {
     ripple.className = "cursor-ripple";
     ripple.style.left = `${x}px`;
     ripple.style.top = `${y}px`;
-    ripple.style.borderColor = `hsla(${h}, 100%, 52%, 0.96)`;
-    ripple.style.boxShadow = `0 0 18px hsla(${h}, 100%, 48%, 0.84)`;
+    ripple.style.borderColor = `hsla(${h}, 100%, 58%, 0.96)`;
+    ripple.style.boxShadow = `0 0 18px hsla(${h}, 100%, 52%, 0.84)`;
     document.body.appendChild(ripple);
 
     const cleanup = () => ripple.remove();
@@ -1065,37 +1105,67 @@ function initPinkCursorTrail() {
     window.setTimeout(cleanup, 420);
   }
 
-  function trimTouchPoints() {
-    if (points.length > maxTouchPoints) {
-      points.splice(0, points.length - maxTouchPoints);
+  function trimPoints(limit) {
+    if (points.length > limit) {
+      points.splice(0, points.length - limit);
     }
   }
 
-  function appendInterpolatedPath(fromX, fromY, toX, toY, now) {
+  function spawnTrailParticle(x, y, dirX, dirY, pHue, now) {
+    const slot = particles[particleCursor];
+    particleCursor = (particleCursor + 1) % maxParticles;
+    const spread = 0.25 + Math.random() * 0.55;
+    const perpX = -dirY;
+    const perpY = dirX;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    slot.active = true;
+    slot.x = x + (Math.random() - 0.5) * 6;
+    slot.y = y + (Math.random() - 0.5) * 6;
+    slot.vx = -dirX * 0.25 + perpX * side * spread;
+    slot.vy = -dirY * 0.25 + perpY * side * spread - 0.12;
+    slot.r = isCoarsePointer ? 1.5 + Math.random() * 1.4 : 1.4 + Math.random() * 1.8;
+    slot.hueIdx = Math.floor((((pHue % 360) + 360) % 360) / 5) % HUE_BUCKETS;
+    slot.born = now;
+  }
+
+  function appendInterpolatedPath(fromX, fromY, toX, toY, now, isTouch = true) {
     const dx = toX - fromX;
     const dy = toY - fromY;
     const dist = Math.hypot(dx, dy);
     if (dist < 1.0) return;
 
-    const spacing = isCoarsePointer ? 9 : 6;
-    const maxSteps = isCoarsePointer ? 18 : 28;
+    const spacing = isTouch ? (isCoarsePointer ? 9 : 6) : 5;
+    const maxSteps = isTouch ? (isCoarsePointer ? 18 : 28) : 48;
     const steps = Math.min(maxSteps, Math.max(1, Math.ceil(dist / spacing)));
     const stepDist = dist / steps;
-    const stepHue = Math.min(10, Math.max(1.2, stepDist * 0.55));
+    const stepHue = isTouch
+      ? Math.min(9, Math.max(1.0, stepDist * 0.55))
+      : Math.min(7.5, Math.max(1.1, stepDist * 0.38));
+
+    const dirX = dx / dist;
+    const dirY = dy / dist;
+    const particleEvery = isCoarsePointer ? 26 : 16;
 
     for (let s = 1; s <= steps; s++) {
       const ratio = s / steps;
+      const px = fromX + dx * ratio;
+      const py = fromY + dy * ratio;
       hue = (hue + stepHue) % 360;
       points.push({
-        x: fromX + dx * ratio,
-        y: fromY + dy * ratio,
+        x: px,
+        y: py,
         t: now,
         hue,
-        touch: true,
+        touch: isTouch,
         breakBefore: false
       });
+      particleDistAccum += stepDist;
+      if (particleDistAccum >= particleEvery) {
+        particleDistAccum = 0;
+        spawnTrailParticle(px, py, dirX, dirY, (hue + 24) % 360, now);
+      }
     }
-    trimTouchPoints();
+    trimPoints(isTouch ? maxTouchPoints : maxMousePoints);
   }
 
   function startTouchStroke(x, y, now) {
@@ -1103,11 +1173,11 @@ function initPinkCursorTrail() {
     targetY = y;
     headX = x;
     headY = y;
-    hue = (hue + 67) % 360;
+    hue = (hue + 54) % 360;
     lastStrokeStartAt = now;
     lastTouchSampleAt = now;
     points.push({ x: headX, y: headY, t: now, hue, touch: true, breakBefore: true });
-    trimTouchPoints();
+    trimPoints(maxTouchPoints);
   }
 
   function pushTouchSample(x, y, now) {
@@ -1128,10 +1198,203 @@ function initPinkCursorTrail() {
     const fromY = headY;
     const dist = Math.hypot(x - fromX, y - fromY);
     if (dist >= 1.0) {
-      appendInterpolatedPath(fromX, fromY, x, y, now);
+      appendInterpolatedPath(fromX, fromY, x, y, now, true);
       headX = x;
       headY = y;
     }
+  }
+
+  function resetMouseAnchor(x, y, now) {
+    // Discard expired/detached mouse trail fragments so idle resume never jumps
+    for (let i = points.length - 1; i >= 0; i--) {
+      if (!points[i].touch) points.splice(i, 1);
+    }
+    headX = x;
+    headY = y;
+    targetX = x;
+    targetY = y;
+    hasMousePointer = true;
+    lastMouseAt = now;
+    points.push({ x, y, t: now, hue, touch: false, breakBefore: points.length > 0 });
+  }
+
+  function pushMouseSample(x, y, now) {
+    targetX = x;
+    targetY = y;
+
+    const last = points[points.length - 1];
+    const idleElapsed = now - lastMouseAt;
+    const jumpDist = Math.hypot(x - headX, y - headY);
+    const shouldResetAnchor =
+      !hasMousePointer ||
+      !last ||
+      last.touch ||
+      (idleElapsed > 220 && jumpDist > 72);
+
+    if (shouldResetAnchor) {
+      resetMouseAnchor(x, y, now);
+      return;
+    }
+
+    hasMousePointer = true;
+    lastMouseAt = now;
+
+    if (jumpDist >= 1.2) {
+      appendInterpolatedPath(headX, headY, x, y, now, false);
+      headX = x;
+      headY = y;
+    }
+  }
+
+  function traceContinuousSlice(slicePts) {
+    if (slicePts.length < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(slicePts[0].x, slicePts[0].y);
+
+    if (slicePts.length === 2) {
+      ctx.quadraticCurveTo(slicePts[0].x, slicePts[0].y, slicePts[1].x, slicePts[1].y);
+      return;
+    }
+
+    const firstMidX = (slicePts[0].x + slicePts[1].x) * 0.5;
+    const firstMidY = (slicePts[0].y + slicePts[1].y) * 0.5;
+    ctx.quadraticCurveTo(slicePts[0].x, slicePts[0].y, firstMidX, firstMidY);
+
+    for (let i = 1; i < slicePts.length - 1; i++) {
+      const p = slicePts[i];
+      const next = slicePts[i + 1];
+      const midX = (p.x + next.x) * 0.5;
+      const midY = (p.y + next.y) * 0.5;
+      ctx.quadraticCurveTo(p.x, p.y, midX, midY);
+    }
+
+    const prevLast = slicePts[slicePts.length - 2];
+    const last = slicePts[slicePts.length - 1];
+    ctx.quadraticCurveTo(prevLast.x, prevLast.y, last.x, last.y);
+  }
+
+  function resolveStrokeGradient(slicePts, lightness, peakAlpha, fadeAlpha) {
+    const end = slicePts[slicePts.length - 1];
+    let anchor = slicePts[0];
+
+    // If the stroke loops back near its start, anchor the gradient at the farthest point
+    if (Math.hypot(end.x - anchor.x, end.y - anchor.y) < 20 && slicePts.length > 2) {
+      let maxD = 0;
+      for (let i = 0; i < slicePts.length - 1; i++) {
+        const d = Math.hypot(end.x - slicePts[i].x, end.y - slicePts[i].y);
+        if (d > maxD) {
+          maxD = d;
+          anchor = slicePts[i];
+        }
+      }
+    }
+
+    if (
+      typeof ctx.createLinearGradient === "function" &&
+      Math.hypot(end.x - anchor.x, end.y - anchor.y) >= 2
+    ) {
+      const grad = ctx.createLinearGradient(anchor.x, anchor.y, end.x, end.y);
+      const stops = isCoarsePointer ? 4 : 6;
+      for (let s = 0; s <= stops; s++) {
+        const ratio = s / stops;
+        const idx = Math.min(slicePts.length - 1, Math.round(ratio * (slicePts.length - 1)));
+        const h = ((slicePts[idx].hue % 360) + 360) % 360;
+        const stopAlpha = (Math.pow(ratio, 0.85) * peakAlpha * fadeAlpha).toFixed(3);
+        grad.addColorStop(ratio, `hsla(${h.toFixed(1)}, 100%, ${lightness}%, ${stopAlpha})`);
+      }
+      return grad;
+    }
+
+    const hIdx = Math.floor((((end.hue % 360) + 360) % 360) / 5) % HUE_BUCKETS;
+    return lightness >= 56 ? touchInnerColors[hIdx] : touchOuterColors[hIdx];
+  }
+
+  function drawContinuousRibbon(strokePts, now, isTouch) {
+    if (strokePts.length < 2) return;
+
+    const tip = strokePts[strokePts.length - 1];
+    const ageLimit = isTouch ? maxTouchAgeMs : maxAgeMs;
+    const idleAge = Math.max(0, now - tip.t);
+    const idleFade = Math.max(0, 1 - Math.pow(Math.min(1, idleAge / ageLimit), 1.35));
+    if (idleFade <= 0.01) return;
+
+    const count = strokePts.length;
+    const frontMidStart = count > 6 ? Math.floor(count * 0.16) : 0;
+    const frontHeadStart = count > 8 ? Math.floor(count * 0.34) : 0;
+    const widthScale = 0.72 + 0.28 * idleFade;
+    const hasGradientApi = typeof ctx.createLinearGradient === "function";
+
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.shadowBlur = 0;
+
+    // Layer 1: Wide soft neon outer glow (desktop 3-pass, mobile 2-pass ultra-fast)
+    if (!isCoarsePointer) {
+      const auraSlice = strokePts.slice(frontHeadStart);
+      if (auraSlice.length >= 2) {
+        traceContinuousSlice(auraSlice);
+        ctx.globalAlpha = hasGradientApi ? 1 : 0.34 * idleFade;
+        ctx.strokeStyle = resolveStrokeGradient(auraSlice, 52, 0.38, idleFade);
+        ctx.lineWidth = (isTouch ? 26 : 23) * widthScale;
+        ctx.stroke();
+      }
+    }
+
+    // Layer 2: Rich luminous neon halo body
+    const bodySlice = strokePts.slice(isCoarsePointer ? frontHeadStart : frontMidStart);
+    if (bodySlice.length >= 2) {
+      traceContinuousSlice(bodySlice);
+      ctx.globalAlpha = hasGradientApi ? 1 : 0.56 * idleFade;
+      ctx.strokeStyle = resolveStrokeGradient(bodySlice, 56, isCoarsePointer ? 0.54 : 0.68, idleFade);
+      ctx.lineWidth = (isTouch ? 18.0 : 12.0) * widthScale;
+      ctx.stroke();
+    }
+
+    // Layer 3: Full-length thick vibrant neon core
+    traceContinuousSlice(strokePts);
+    ctx.globalAlpha = hasGradientApi ? 1 : 0.96 * idleFade;
+    ctx.strokeStyle = resolveStrokeGradient(strokePts, 68, 0.98, idleFade);
+    ctx.lineWidth = (isTouch ? 6.2 : 5.4) * widthScale;
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
+  }
+
+  function renderTrailParticles(now, dtScale) {
+    let anyActive = false;
+    for (let i = 0; i < maxParticles; i++) {
+      const p = particles[i];
+      if (!p.active) continue;
+      const age = now - p.born;
+      if (age >= particleMaxLife) {
+        p.active = false;
+        continue;
+      }
+      anyActive = true;
+      p.x += p.vx * dtScale;
+      p.y += p.vy * dtScale;
+      p.vx *= 0.97;
+      p.vy *= 0.97;
+
+      const life = 1 - age / particleMaxLife;
+      const rad = p.r * (0.45 + 0.55 * life);
+
+      if (!isCoarsePointer) {
+        ctx.globalAlpha = life * life * 0.28;
+        ctx.fillStyle = touchOuterColors[p.hueIdx];
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = life * life * 0.88;
+      ctx.fillStyle = touchInnerColors[p.hueIdx];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    return anyActive;
   }
 
   function renderTrail(now) {
@@ -1172,12 +1435,12 @@ function initPinkCursorTrail() {
           lastTouchAt = now;
           const last = points[points.length - 1];
           if (last && last.touch && !last.breakBefore) {
-            appendInterpolatedPath(last.x, last.y, headX, headY, now);
+            appendInterpolatedPath(last.x, last.y, headX, headY, now, true);
           } else {
             const originX = headX - dxScroll;
             const originY = headY - dyScroll;
             points.push({ x: originX, y: originY, t: now, hue, touch: true, breakBefore: true });
-            appendInterpolatedPath(originX, originY, headX, headY, now);
+            appendInterpolatedPath(originX, originY, headX, headY, now, true);
           }
         }
       }
@@ -1187,30 +1450,15 @@ function initPinkCursorTrail() {
       resizeCanvas(true);
     }
 
-    if (inputMode === "mouse" && hasMousePointer) {
-      const dx = targetX - headX;
-      const dy = targetY - headY;
-      const dist = Math.hypot(dx, dy);
-
-      if (dist >= 0.5) {
-        headX += dx * 0.52;
-        headY += dy * 0.52;
-        hue = (hue + Math.min(14, Math.max(3.2, dist * 0.36))) % 360;
-        const last = points[points.length - 1];
-        if (!last || last.breakBefore || Math.hypot(headX - last.x, headY - last.y) >= 1.4) {
-          points.push({ x: headX, y: headY, t: now, hue, touch: false, breakBefore: false });
-          if (points.length > 46) points.shift();
-        }
-      }
-    } else if (inputMode === "touch" && (isTouchActive || isScrollTracking || physicalTouchDown)) {
+    if (inputMode === "touch" && (isTouchActive || isScrollTracking || physicalTouchDown)) {
       const dist = Math.hypot(targetX - headX, targetY - headY);
       if (dist >= 1.0) {
-        appendInterpolatedPath(headX, headY, targetX, targetY, now);
+        appendInterpolatedPath(headX, headY, targetX, targetY, now, true);
         headX = targetX;
         headY = targetY;
       } else if (isTouchHeld || physicalTouchDown) {
         // Stationary hold: continuously cycle rich colors on the live finger glow
-        hue = (hue + dt * 0.12) % 360;
+        hue = (hue + dt * 0.1) % 360;
       }
 
       if (isScrollTracking && !isTouchActive && !physicalTouchDown && now - lastTouchAt > 900) {
@@ -1239,82 +1487,19 @@ function initPinkCursorTrail() {
     ctx.clearRect(0, 0, width, height);
 
     if (points.length > 1) {
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-
-      for (let i = 1; i < points.length; i++) {
-        const p0 = points[i - 1];
-        const p1 = points[i];
-        if (p1.breakBefore) continue;
-
-        const next = points[i + 1] && !points[i + 1].breakBefore ? points[i + 1] : p1;
-        const midX = (p1.x + next.x) * 0.5;
-        const midY = (p1.y + next.y) * 0.5;
-        const prevMidX = i === 1 || p0.breakBefore ? p0.x : (p0.x + p1.x) * 0.5;
-        const prevMidY = i === 1 || p0.breakBefore ? p0.y : (p0.y + p1.y) * 0.5;
-
-        const ageLimit = p1.touch ? maxTouchAgeMs : maxAgeMs;
-        const life = Math.max(0, 1 - (now - p1.t) / ageLimit);
-        const progress = i / (points.length - 1);
-        const alpha = Math.pow(life, 1.15) * (0.28 + 0.72 * progress);
-
-        if (p1.touch) {
-          const touchWidth = 5.4 + 10.2 * progress * life;
-          const hIdxOuter = Math.floor(((p1.hue % 360) + 360) % 360 / 5) % HUE_BUCKETS;
-          const hIdxInner = (hIdxOuter + 6) % HUE_BUCKETS;
-
-          ctx.beginPath();
-          ctx.moveTo(prevMidX, prevMidY);
-          ctx.quadraticCurveTo(p1.x, p1.y, midX, midY);
-
-          ctx.globalAlpha = Math.min(1, alpha * 0.44);
-          ctx.strokeStyle = touchOuterColors[hIdxOuter];
-          ctx.lineWidth = touchWidth * 1.85;
-          ctx.stroke();
-
-          ctx.globalAlpha = Math.min(0.98, alpha);
-          ctx.strokeStyle = touchInnerColors[hIdxInner];
-          ctx.lineWidth = Math.max(2.6, touchWidth * 0.72);
-          ctx.stroke();
-        } else {
-          ctx.globalAlpha = 1;
-          const pointHue = p1.hue.toFixed(1);
-          const lineWidth = 2.8 + 6.4 * progress * life;
-
-          ctx.beginPath();
-          ctx.moveTo(prevMidX, prevMidY);
-          ctx.quadraticCurveTo(p1.x, p1.y, midX, midY);
-          ctx.strokeStyle = `hsla(${pointHue}, 100%, 46%, ${Math.min(0.96, alpha).toFixed(3)})`;
-          ctx.lineWidth = lineWidth;
-          ctx.shadowColor = `hsla(${pointHue}, 100%, 48%, 0.92)`;
-          ctx.shadowBlur = 18;
-          ctx.stroke();
-
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = `hsla(${((p1.hue + 14) % 360).toFixed(1)}, 100%, 58%, ${(alpha * 0.84).toFixed(3)})`;
-          ctx.lineWidth = Math.max(1.5, lineWidth * 0.5);
-          ctx.stroke();
-        }
-      }
-      ctx.globalAlpha = 1;
-
-      if (inputMode === "mouse" && points.length > 0) {
-        const tip = points[points.length - 1];
-        if (!tip.touch) {
-          const tipLife = Math.max(0, 1 - (now - tip.t) / maxAgeMs);
-          if (tipLife > 0.05) {
-            const tipHue = tip.hue.toFixed(1);
-            ctx.shadowColor = `hsla(${tipHue}, 100%, 50%, 0.95)`;
-            ctx.shadowBlur = 16;
-            ctx.beginPath();
-            ctx.arc(tip.x, tip.y, 4.2 * tipLife + 1.2, 0, Math.PI * 2);
-            ctx.fillStyle = `hsla(${tipHue}, 100%, 54%, ${(0.9 * tipLife).toFixed(3)})`;
-            ctx.fill();
-            ctx.shadowBlur = 0;
-          }
+      let strokeStart = 0;
+      for (let i = 1; i <= points.length; i++) {
+        const atEnd = i === points.length;
+        const isBreak = !atEnd && (points[i].breakBefore || points[i].touch !== points[strokeStart].touch);
+        if (atEnd || isBreak) {
+          const strokePts = points.slice(strokeStart, i);
+          drawContinuousRibbon(strokePts, now, Boolean(strokePts[0]?.touch));
+          strokeStart = i;
         }
       }
     }
+
+    const particlesActive = renderTrailParticles(now, dt / 16.67);
 
     // Smooth continuous glow at finger tip while touching / holding (blends directly into the ribbon head)
     if (holdStrength > 0.02 && headX > -50 && headY > -50) {
@@ -1341,12 +1526,17 @@ function initPinkCursorTrail() {
       ctx.globalAlpha = 1;
     }
 
-    const activeMouse =
-      inputMode === "mouse" && hasMousePointer && Math.hypot(targetX - headX, targetY - headY) >= 0.5;
-    if (points.length > 1 || isTouchActive || isTouchHeld || physicalTouchDown || holdStrength > 0.02 || activeMouse || scrollDirty) {
+    if (
+      points.length > 0 ||
+      particlesActive ||
+      isTouchActive ||
+      isTouchHeld ||
+      physicalTouchDown ||
+      holdStrength > 0.02 ||
+      scrollDirty
+    ) {
       rafId = window.requestAnimationFrame(renderTrail);
     } else {
-      points.length = 0;
       ctx.clearRect(0, 0, width, height);
       rafId = 0;
     }
@@ -1369,6 +1559,7 @@ function initPinkCursorTrail() {
         const alreadyStarted = (isTouchActive || physicalTouchDown) && now - lastStrokeStartAt < 45;
 
         inputMode = "touch";
+        hasMousePointer = false;
         activeTouchPointerId = event.pointerId;
         isTouchActive = true;
         isTouchHeld = true;
@@ -1406,6 +1597,7 @@ function initPinkCursorTrail() {
         if (activeTouchPointerId !== null && event.pointerId !== activeTouchPointerId) return;
 
         inputMode = "touch";
+        hasMousePointer = false;
         activeTouchPointerId = event.pointerId;
         isTouchActive = true;
         isTouchHeld = true;
@@ -1430,16 +1622,15 @@ function initPinkCursorTrail() {
       isTouchActive = false;
       isTouchHeld = false;
       physicalTouchDown = false;
-      lastMouseAt = now;
-      targetX = event.clientX;
-      targetY = event.clientY;
 
-      if (!hasMousePointer) {
-        headX = targetX;
-        headY = targetY;
-        hasMousePointer = true;
-        hue = (hue + 38) % 360;
-        points.push({ x: headX, y: headY, t: now, hue, touch: false, breakBefore: true });
+      const samples =
+        typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : null;
+      if (samples && samples.length > 0) {
+        for (let i = 0; i < samples.length; i++) {
+          pushMouseSample(samples[i].clientX, samples[i].clientY, now);
+        }
+      } else {
+        pushMouseSample(event.clientX, event.clientY, now);
       }
 
       scheduleTrail();
@@ -1485,6 +1676,7 @@ function initPinkCursorTrail() {
       activeTouchId = touch.identifier;
       physicalTouchDown = true;
       inputMode = "touch";
+      hasMousePointer = false;
       isTouchActive = true;
       isTouchHeld = true;
       isScrollTracking = false;
@@ -1519,6 +1711,7 @@ function initPinkCursorTrail() {
 
       const now = performance.now();
       inputMode = "touch";
+      hasMousePointer = false;
       physicalTouchDown = true;
       isTouchActive = true;
       isTouchHeld = true;
@@ -1618,27 +1811,27 @@ function initPinkCursorTrail() {
 /* --------------------------------------------------------------------------
    9. Flying 3D Phylo Mascot: Wingbeats, Sparkle Trail, Gaze & Reactive Flight
    -------------------------------------------------------------------------- */
-function initPsychoCharacter() {
-  const stage = document.getElementById("psycho-companion");
+function initPhyloCharacter() {
+  const stage = document.getElementById("phylo-companion");
   const perch = document.getElementById("phylo-perch");
   const sparkleCanvas = document.getElementById("phylo-sparkle-canvas");
-  const floatGroup = document.getElementById("psycho-float-group");
+  const floatGroup = document.getElementById("phylo-float-group");
   const wingLeft = document.getElementById("phylo-wing-l");
   const wingRight = document.getElementById("phylo-wing-r");
-  const head = document.getElementById("psycho-head");
-  const body = document.getElementById("psycho-body");
-  const armLeft = document.getElementById("psycho-arm-l");
-  const armRight = document.getElementById("psycho-arm-r");
-  const eyeLeft = document.getElementById("psycho-eye-l");
-  const eyeRight = document.getElementById("psycho-eye-r");
-  const browLeft = document.getElementById("psycho-brow-l");
-  const browRight = document.getElementById("psycho-brow-r");
-  const brows = document.getElementById("psycho-brows");
-  const mouth = document.getElementById("psycho-mouth");
+  const head = document.getElementById("phylo-head");
+  const body = document.getElementById("phylo-body");
+  const armLeft = document.getElementById("phylo-arm-l");
+  const armRight = document.getElementById("phylo-arm-r");
+  const eyeLeft = document.getElementById("phylo-eye-l");
+  const eyeRight = document.getElementById("phylo-eye-r");
+  const browLeft = document.getElementById("phylo-brow-l");
+  const browRight = document.getElementById("phylo-brow-r");
+  const brows = document.getElementById("phylo-brows");
+  const mouth = document.getElementById("phylo-mouth");
   const blush = document.getElementById("phylo-blush");
   const wings = document.getElementById("phylo-wings");
-  const pupilLeft = document.getElementById("psycho-pupil-l");
-  const pupilRight = document.getElementById("psycho-pupil-r");
+  const pupilLeft = document.getElementById("phylo-pupil-l");
+  const pupilRight = document.getElementById("phylo-pupil-r");
   if (!stage || !head || !pupilLeft || !pupilRight) return;
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -2337,17 +2530,22 @@ function initPsychoCharacter() {
     curBankRot += (targetBankRot - curBankRot) * bankLerp;
     curFlightScale += (targetFlightScale - curFlightScale) * (1 - Math.exp(-dt * 0.009));
 
-    stage.style.transform = `translate3d(${posX.toFixed(1)}px, ${posY.toFixed(1)}px, 0) rotate(${curBankRot.toFixed(1)}deg) scale(${curFlightScale.toFixed(3)})`;
+    const nextTransform = `translate3d(${posX.toFixed(1)}px, ${posY.toFixed(1)}px, 0) rotate(${curBankRot.toFixed(1)}deg) scale(${curFlightScale.toFixed(3)})`;
+    if (stage._lastTransform !== nextTransform) {
+      stage._lastTransform = nextTransform;
+      stage.style.transform = nextTransform;
+    }
 
-    // 2. Wing flapping synced with flight velocity (batched at ~30Hz on coarse mobile to cut SVG repaints)
+    // 2. Wing flapping synced with flight velocity (yields SVG DOM repaints briefly during mobile scroll flings)
+    const isMobileActivelyScrolling = isCoarsePointer && now - lastScrollEventAt < 120;
     const flapSpeed = 0.011 + Math.min(0.024, speed * 0.002);
     wingPhase += dt * flapSpeed;
     const flapWave = Math.sin(wingPhase);
     const wingFold = 0.44 + 0.56 * (0.5 + 0.5 * flapWave);
     const wingSweep = flapWave * (11 + Math.min(11, speed * 0.85));
 
-    const wingInterval = isCoarsePointer ? (perfTier < 0.7 ? 48 : 32) : 0;
-    if (!isCoarsePointer || wingAccumMs >= wingInterval) {
+    const wingInterval = isCoarsePointer ? (perfTier < 0.7 ? 72 : 48) : 0;
+    if (!isMobileActivelyScrolling && (!isCoarsePointer || wingAccumMs >= wingInterval)) {
       wingAccumMs = 0;
       setAttrCached(
         wingLeft,
@@ -2447,8 +2645,8 @@ function initPsychoCharacter() {
     const headOffsetX = curEyeX * 0.48;
     const headOffsetY = curEyeY * 0.38 + curFloatBurst * 0.65;
 
-    const exprInterval = isCoarsePointer ? (perfTier < 0.7 ? 64 : 46) : 16;
-    if (exprAccumMs >= exprInterval) {
+    const exprInterval = isCoarsePointer ? (perfTier < 0.7 ? 96 : 64) : 16;
+    if (!isMobileActivelyScrolling && exprAccumMs >= exprInterval) {
       exprAccumMs = 0;
 
       setAttrCached(
